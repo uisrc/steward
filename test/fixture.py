@@ -91,6 +91,10 @@ class Case(unittest.TestCase):
         self.err = run.stderr
         return run.stdout
 
+    def ids(self, *args, **kwargs):
+        out = self.cli(*args, **kwargs)
+        return [line.split(" | ")[0].split()[-1] for line in out.splitlines()]
+
     def commit(self, path):
         self.git(path, "add", "-A")
         self.git(path, "commit", "-qm", "Record a measurement")

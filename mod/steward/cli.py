@@ -18,11 +18,11 @@
 import argparse
 import sys
 
-from . import intake
+from . import intake, review
 from .core import Scope
 from .files import Error
 
-PREVIEWS = ("status",)
+PREVIEWS = ("status", "show", "list")
 
 
 class Parser(argparse.ArgumentParser):
@@ -53,6 +53,14 @@ def parse(argv):
     commands.add_parser("status", help="compare working and committed markers")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
+    show = commands.add_parser("show", help="print one committed summary")
+    show.add_argument("id")
+    for name, help_text in (("list", "list projects in traversal order"),):
+        sub = commands.add_parser(name, help=help_text)
+        filters = sub.add_mutually_exclusive_group()
+        for key in ("all", "active", "archive"):
+            filters.add_argument("--" + key, action="store_const",
+                                 dest="group", const=key)
     args = parser.parse_args(argv)
     literal = ("init", "scan")
     if args.root is not None and args.command in literal:
@@ -75,12 +83,24 @@ def run(args):
         return scope.status()
     if cmd == "config":
         return scope.describe(args.show_origin)
+    rows, profile = review.public(scope.publication(), scope.path)
+    if cmd == "list":
+        for row in review.select(rows, args.group):
+            print(row["date"] or "undated", row["status"], row["id"],
+                  "|", row["title"])
+    elif cmd == "show":
+        if profile:
+            rows.append(profile)
+        print(review.select(rows, ident=args.id)[0]["body"])
 
 
 def main(argv=None):
     args = parse(argv)
     try:
         run(args)
+    except review.Unknown as e:
+        print(f"steward: {e}", file=sys.stderr)
+        return 2
     except (Error, OSError, UnicodeError) as e:
         print(f"steward: {e}", file=sys.stderr)
         return 1

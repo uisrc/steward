@@ -139,3 +139,13 @@ class Discovery(Case):
         self.assertIn(first + " local changes", result)
         self.assertIn("unverified", self.cli("--branch", "none", "status",
                                              code=1))
+
+    def test_selection(self):
+        self.core()
+        self.assertEqual(self.ids("list", "--all"), ["lab", "flow", "a", "b"])
+        self.assertEqual(self.ids("list", "--active"), ["lab"])
+        self.assertIn(self.r, self.cli("show", "flow"))
+        self.cli("show", "absent", code=2)
+        write(self.flow / MARKER, 'id="flow"\npublish=false')
+        self.commit(self.lab)
+        self.assertEqual(self.ids("list", "--all"), ["lab"])

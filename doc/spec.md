@@ -87,7 +87,7 @@ membership.
 
 A tracked child marker shares the parent's history.
 An independent child needs a committed parent declaration and a marker
-committed in its own repository (section 4).
+committed in its own repository (section 5).
 Skip submodule pointers and duplicate linked worktrees.
 Discovering a checkout, profile or URL grants no permission to run
 code or retrieve data.
@@ -202,6 +202,13 @@ the child or via `--root`.
 `config --show-origin` identifies the winning branch source.
 A parent with no committed marker has no published children.
 
+For example, suppose the lab on `main` declares `solver` on `paper`
+while `solver/etc/local.toml` specifies `branch = "trial"`.
+From either directory, `show solver` reads `paper`.
+Editing the lab layout to `sets` leaves `pro/solver` on `paper` until
+the lab commits the change.
+After that commit, a direct read at the old location uses `trial`.
+
 Pin each selected ref once per read.
 The mutually exclusive read-only previews `--head` and `--branch NAME`
 substitute the checkout HEAD (possibly detached) or a named local
@@ -218,7 +225,8 @@ fallbacks never supply scientific content.
 provide the same help and behavior.
 Global options precede the command.
 `--root PATH` selects the scope for scoped commands.
-Only `status` accepts preview selectors.
+Only `status`, `show` and `list` accept preview selectors.
+A filter is one of `--all`, `--active` or `--archive`.
 Reject unused or conflicting options before any change.
 
 | Command after `steward` | Input and result | Permitted writes |
@@ -226,6 +234,8 @@ Reject unused or conflicting options before any change.
 | `init [PATH] [--id ID] [--children-path NAME]` | Default path is the current directory. Report the new marker. | Missing directories and one new marker |
 | `status` | Compare local discovery and the selected committed tree. Include the selected path and revision source. | None |
 | `config [--show-origin]` | Show roles, layout and effective settings. With the flag, identify each source. | None |
+| `list [FILTER]` | One line per selected project, date, state, ID, a vertical bar and title | None |
+| `show ID` | One public summary, including a direct profile if explicitly requested | None |
 
 For `init`, lowercase the basename, replace runs outside ASCII letters
 and digits with one hyphen and trim outer hyphens.
@@ -274,10 +284,60 @@ the selected branch.
 
 Warnings and errors go to stderr with the relevant path, field or ref
 and a remedy.
+An empty list has no project lines.
 Steward never stages, commits, merges, resets an existing checkout or
 pushes.
 
-## 4. Optional capabilities
+## 4. One public record, several views
+
+Resolve visibility before formatting any public text.
+Apply the following rules to the full committed scope **before**
+applying a view filter.
+
+1. A top-level `publish = false` hides that project and all descendants
+   reached through it. An explicitly hidden scope yields a valid empty
+   publication. Visibility is relative to the chosen scope. Opening a
+   child as a new scope starts a new traversal. Use access controls for
+   confidential material.
+2. A direct `profile` child contributes a separate public profile.
+   Exclude
+   its archives and descendants. Exclude nested profiles entirely. A
+   profile opened as the scope itself is an ordinary project.
+3. Collect archives only from visible portfolio projects. First compare
+   declarations for each target ID, even when the target already exists.
+   Identical titles after whitespace folding and identical URL strings
+   count once, under the first declaring project in traversal order.
+   Reject any disagreement before replacing views. Then let a live
+   record win and suppress archives for hidden and profile IDs. Only
+   an absent ID can yield an archive row.
+4. Keep directed relations only to visible live or archived portfolio
+   IDs. Deduplicate within a relation, drop self-references and suppress
+   hidden or unresolved targets from all generated relation lines, links
+   and navigation. Filtering to one row retains links to other public
+   projects. Authored prose passes through with whitespace folding
+   and output escaping. Authors must check it before publication.
+
+### Representation and selection
+
+| Record | Public fields |
+| --- | --- |
+| Live project | `id`, `title`, `status`, `date` (empty if undated), `parent` (ID or null at scope), `path` (URL-encoded relative directory ending in `/`, root `./`), `revision` (full Git object ID), present summary fields, `relations` (type to ID array), `links` (sorted union of target IDs), optional `preservation` and formatted `body` |
+| Separate profile | Live fields plus `profile` for initials |
+| Archive | ID, status `archived`, declaring parent ID, title, URL, empty date and links, and a summary identifying the archive. No commit or local path. Append archives in ID order. |
+
+Format the body for `show` as follows.
+Begin with `# ID | Title`, date and state.
+For live rows give the parent if any, relative path and **full
+revision** so a copied review identifies exactly what the agent read.
+Follow with preservation status, Question, Finding, Next, Evidence and
+directed relation lines when present.
+Spell references `@ID` and fold whitespace in prose.
+
+- `list` defaults to active, waiting and unknown states.
+  `--all` includes every visible portfolio row, `--active` only active,
+  and `--archive` parked, done and archived.
+
+## 5. Optional capabilities
 
 A rebuild claiming the full workflow supports all the groups below.
 Unless given a literal path, these commands use the same scope and

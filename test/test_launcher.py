@@ -28,6 +28,14 @@ class Launcher(Case):
         self.script = Path(__file__).resolve().parents[1] / "bin/steward"
         self.core()
 
+    def test_isolated_checkout(self):
+        cases = [("list", "--all")]
+        expected = [self.cli(*args) for args in cases]
+        self.launch = [sys.executable, "-I", "-S", self.script]
+        self.assertEqual([self.cli(*args) for args in cases], expected)
+        self.cli("show", "missing", code=2)
+        self.cli("status", cwd=self.base, code=1)
+
     def test_executable_selects_source(self):
         self.assertTrue(os.access(self.script, os.X_OK))
         self.env["PATH"] = os.pathsep.join((str(Path(sys.executable).parent),
@@ -37,4 +45,4 @@ class Launcher(Case):
         link = self.base / "run steward"
         link.symlink_to(self.script)
         self.launch = [link]
-        self.assertIn(self.r, self.cli("status"))
+        self.assertIn(self.r, self.cli("show", "lab"))

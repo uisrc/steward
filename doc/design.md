@@ -199,3 +199,33 @@ Repository scripts never run as part of a read.
 One repository may advance while we read another.
 The revisions describe what we observed.
 Reproducing that selection on another machine requires a checkpoint.
+
+### Decide visibility before rendering
+
+Suppose `flow` refers to a solver whose authors have withdrawn its
+summary.
+We may encounter `flow` first.
+If we format the review as we go, we could inadvertently publish the
+link.
+Instead we classify the whole scope, resolve relations against public
+IDs and only then select rows.
+This also explains why `review flow` can cite a public solver even
+though the solver has no row in that review.
+
+For an archive we need to distinguish the author of the declaration
+from its target.
+After excluding declarations by hidden projects and profiles, compare
+the folded title and exact URL for each target, keeping the first
+author's ID.
+We check for disagreement even when a live record takes precedence or
+a hidden target suppresses the archive.
+Otherwise withdrawing a live record could silently change which
+reference a review cites.
+
+A single list of [public fields](spec.md#representation-and-selection)
+suffices for all views.
+Construct the body once from those fields and reuse it for `show`, the
+dashboard and copied reviews.
+Authors still need to check the prose for sensitive information.
+Anyone with the HTML file can read all the rows it contains,
+regardless of the current filter.
