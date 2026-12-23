@@ -5,6 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "steward"
 dynamic = ["version"]
+description = "Review committed research notes in local Git repositories"
+readme = "README.md"
 requires-python = ">=3.11"
 
 [project.scripts]

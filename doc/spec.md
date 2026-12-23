@@ -6,6 +6,29 @@ attention.
 Steward makes these questions answerable from ordinary files and local
 Git history.
 
+This document specifies what a person or an AI coding agent needs to
+implement and
+[how to check it](#6-compatibility-and-open-acceptance-cases).
+The [design](design.md) explains why the rules take this form.
+Together they describe revision 3 of the rebuild contract, with
+optional [prompt records](#prompt-records) and
+[multiple attempts](#multiple-attempts).
+These conventions leave the CLI, marker schema and version 1 lock
+format unchanged.
+
+| Implement in this order | What a user can do |
+| --- | --- |
+| **Core**, sections 1–4 | Start with one file, nest projects in one repository, inspect drafts, review committed results and build a local dashboard. |
+| **Collaboration**, section 5 | Combine independent histories, use a profile, exchange handoffs and preview work in a separate checkout. |
+| **Operations**, section 5 | Optionally manage worktrees, restore checkpoints or schedule updates. |
+
+Each extension is optional.
+Even the core must recognize reserved data such as profile directories
+and independent membership.
+If a requested feature is unavailable, explain the limitation before
+writing.
+Never present a partial result as complete.
+
 ## 1. Projects and records
 
 A **project** is a directory with one regular UTF-8 TOML file named

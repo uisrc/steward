@@ -491,3 +491,79 @@ This keeps later edits out of scheduled publications.
 A retained log must allow reinstallation.
 Testing the full lifecycle in a simulation leaves the user's hooks and
 login services alone.
+
+## Implementation map
+
+Steward runs on macOS or Linux with Python 3.11 or later, the standard
+library and Git.
+The repository root contains `pyproject.toml`, a short README and the
+developer `AGENTS.md`.
+The following map gives a starting point for a change or a rebuild.
+Internal names can vary.
+
+| Location | Responsibility |
+| --- | --- |
+| `bin/steward` | Run the adjacent source package without installation |
+| `mod/steward/cli.py` | Parse commands and options, report errors, dispatch |
+| `mod/steward/core.py`, `marker.py`, `ancestry.py`, `history.py` | Scope, schema, preferences and Git snapshots |
+| `mod/steward/review.py` | Public records, review text, HTML, Markdown and publication |
+| `mod/steward/data/` | Packaged dashboard, quick start and reusable agent guide |
+| `mod/steward/intake.py`, `handoff.py`, `ownership.py` | Initialization, import and destination checks |
+| `mod/steward/work.py`, `sync.py`, `checkpoint.py`, `macos.py`, `schedule.py` | Worktrees, recovery and simulated scheduling |
+| `test/` and `doc/` | Behavioral checks, manual and reconstruction documents |
+
+The source launcher adds `Path(__file__).resolve().parents[1] / "mod"`
+to the front of the import path as a string, preserving the caller's
+directory.
+Include it in the source archive.
+Use relative imports, a light `__init__.py` and packaged resources.
+The launcher, `python -m steward` and the installed command declared
+in `[project.scripts]` all return the exit status of
+`steward.cli.main()`.
+The installer chooses the interpreter for the installed script.
+
+## How to verify a rebuild
+
+Given the same histories, an independent implementation should select
+the same projects and revisions, expose the same public information
+and make the same permitted changes.
+Exercise the command as an external process.
+Wording and layout may vary across implementations.
+For the same inputs and version, compare generated views byte for byte
+across repeated builds and distribution forms.
+
+Start with [case A](spec.md#a-one-file-then-one-repository) in a
+temporary repository.
+Add B for independent histories and profiles.
+Use C at each stage and D for each claimed extension.
+Pair each refusal in E and F with a successful operation on an
+available path.
+Check the unpacked source archive and a wheel installed outside
+the checkout.
+Use simulated services throughout.
+
+Two small experiments help distinguish software behavior from the way
+an agent uses it.
+
+1. Run both guides outside a project and with a malformed marker.
+   Compare `guide --agents` with the files in two new attempts.
+   Commit both as `done` and check that `review --all` includes them
+   while `review` omits them.
+   Distinctive text confined to `[agent]`, the report or a supplied
+   prompt must stay out of reviews and HTML.
+   The prompt itself must survive initialization and publication byte
+   for byte.
+2. Give a fresh agent the project without the original chat.
+   Ask it to find an attempt, distinguish a staged claim from the
+   committed one, cite the evidence and propose a small test.
+   Try a correction and a separate read-only review.
+   Record wrong claims, unrelated edits and any human intervention.
+   Delivering a guide alone cannot establish that an agent follows it.
+
+For a scaling check, time `list --all` in one repository with a parent
+and 100 immediate children.
+Verify all 101 IDs in order.
+After one warmup, compare the median of at least three runs on the
+same machine.
+Investigate per-marker process launches before adding a cache.
+Compatibility has no machine-specific timing threshold.

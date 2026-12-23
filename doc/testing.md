@@ -73,3 +73,46 @@ particularly useful.
 | Publication | Distinguish an unrelated enclosing repository from a parent whose marker was deleted locally. After an archive conflict the old dashboard must be byte for byte unchanged. |
 | Refresh | With a simulated clock, signal two changes before the deadline and one during publication. The third must remain pending. Check daily catch-up after a long pause. |
 | Traversal | Run `pytest -s test/scale.py` for 100 children. Check all IDs in order and compare the median of three runs after one warmup on the same machine. |
+
+## Check the distribution
+
+Use a disposable copy of a clean checkout with setuptools, wheel
+and setuptools-scm available to the build interpreter.
+The package takes its version from Git.
+A source tree without Git metadata or package metadata uses
+`0.1.0.dev0`.
+Build the distributions in a new output directory.
+
+```sh
+root="$PWD"
+tmp="$(mktemp -d)"
+mkdir "$tmp/dist"
+python3 -c 'import sys
+from setuptools.build_meta import build_wheel, build_sdist
+dest = sys.argv[1]
+build_wheel(dest)
+build_sdist(dest)' "$tmp/dist"
+set -- "$tmp"/dist/*.whl
+wheel="$1"
+tar -xzf "$tmp"/dist/*.tar.gz -C "$tmp"
+(cd "$tmp"/steward-*/ && pytest)
+```
+
+Install the wheel offline and run the checks from outside the source
+directory.
+The installation test compares the generated command, module entry
+point, packaged guides and dashboard.
+
+```sh
+python3 -m venv "$tmp/env"
+(
+  cd "$tmp"
+  py="$tmp/env/bin/python"
+  "$py" -I -m pip install --no-index --no-deps "$wheel"
+  "$py" -I -m pip check
+  export STEWARD_TEST_COMMAND="$tmp/env/bin/steward"
+  "$py" -I -B -m unittest discover -s "$root/test" -v
+  "$py" -I -B -m unittest discover -s "$root/test" -p distribution.py -v
+  "$py" -I -B -m unittest discover -s "$root/test" -p scale.py
+)
+```
