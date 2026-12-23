@@ -58,3 +58,17 @@ Keep the change, its example and its test together.
 When returning the work for review, include the starting revision, the
 patch or authorized commits, the commands you ran and what remains
 unverified.
+
+## Choose checks for the change
+
+The
+[acceptance cases](spec.md#6-compatibility-and-open-acceptance-cases)
+give the expected behavior for a rebuild.
+For a change to one part of Steward, the following checks are
+particularly useful.
+
+| Change | What to check |
+| --- | --- |
+| Repository membership | Advance only the solver in a three-repository lab. A missing child permits a partial view. A missing branch or conflicting declaration stops publication. |
+| Publication | Distinguish an unrelated enclosing repository from a parent whose marker was deleted locally. After an archive conflict the old dashboard must be byte for byte unchanged. |
+| Traversal | Run `pytest -s test/scale.py` for 100 children. Check all IDs in order and compare the median of three runs after one warmup on the same machine. |

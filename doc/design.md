@@ -36,7 +36,7 @@ with a single project.
 ## Keep three choices independent
 
 In the
-example in the specification,
+[example in the specification](spec.md#a-one-file-then-one-repository),
 we call the workspace `lab`, the investigation `flow` and the two
 attempts `a` and `b`.
 Where should we put the solver if we use it in both papers?

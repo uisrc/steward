@@ -3,3 +3,5 @@ title = "Steward AI Project Manager"
 status = "active"
 updated = 2026-12-23
 question = "How do we keep an overview of research that branches in several directions?"
+finding = "A project marker records the question and points to the evidence. We can review committed results across repositories while keeping local drafts and independent attempts separate."
+evidence = "See doc/spec.md for the acceptance cases and test/test_manual.py for the examples we run end to end."

@@ -138,7 +138,7 @@ class Manual(Case):
             self.assertNotIn(private, report + page)
 
     def test_marker_and_handoff(self):
-        minimum, _ = examples("spec", "toml")
+        minimum, _, _, _ = examples("spec", "toml")
         note, = examples("spec", "md")
         self.repo(self.lab)
         write(self.lab / MARKER, minimum)
@@ -158,7 +158,7 @@ class Manual(Case):
 
     def test_attempt_records(self):
         start, = examples("spec", "sh")
-        _, attempt = examples("spec", "toml")
+        _, attempt, _, _ = examples("spec", "toml")
         self.shell(self.base, start)
         parent = self.base / "flux"
         self.repo(parent)
@@ -175,3 +175,22 @@ class Manual(Case):
         self.assertIn("Evidence: RESULT.md", review)
         self.assertNotIn("Private measurements", review)
         self.assertNotIn("model-a", review)
+
+    def test_portfolio(self):
+        _, _, lab, flow = examples("spec", "toml")
+        signature, _, expected = examples("spec", "text")
+        self.portfolio()
+        write(self.lab / MARKER, lab)
+        write(self.flow / MARKER, flow)
+        write(self.lab / "README.md", "Lab notebook\n")
+        revision = self.commit(self.lab)
+        self.assertEqual(self.ids("list", "--all"),
+                         ["lab", "flow", "a", "b", "solver"])
+        self.assertEqual(self.cli("show", "flow"),
+                         expected.replace("<R>", revision))
+        self.cli("build")
+        self.assertEqual((self.lab / "README.md").read_text(), "Lab notebook\n")
+        self.assertTrue((self.lab / "INDEX.md").read_text().startswith(signature))
+        data = dashboard((self.lab / "index.html").read_text())
+        self.assertEqual(data["profile"]["revision"], self.p)
+        self.assertEqual(data["rows"][-1]["revision"], self.s)
