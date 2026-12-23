@@ -22,3 +22,4 @@ steward = ["data/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]
+python_files = ["test_*.py", "*_test.py", "scale.py"]

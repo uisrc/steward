@@ -249,6 +249,34 @@ status="pending"
         self.cli("build", code=1)
         self.assertFalse(page.exists())
 
+    def test_relations_and_archive_conflicts(self):
+        self.core()
+        write(self.lab / MARKER, LAB + '''
+[relations]
+derived_from=["a", "a", "flow"]
+related=["flow","lab","u"]
+[archive.a]
+title="Old"
+url="https://example.invalid/a"
+''')
+        write(self.a / MARKER, 'id="a"\nrelations.cites=["lab"]')
+        self.commit(self.lab)
+        data = dashboard(self.cli("html", "--active"))
+        first, = data["rows"]
+        self.assertEqual(first["links"], ["a", "flow"])
+        self.assertEqual(first["relations"]["derived_from"], ["a", "flow"])
+        self.assertEqual(first["relations"]["related"], ["flow"])
+        for path in (self.lab, self.a):
+            file = path / MARKER
+            write(file, file.read_text() + f'''
+[archive.former]
+title="{path.name}"
+url="https://example.invalid/"
+''')
+        self.commit(self.lab)
+        self.cli("html", code=1)
+        self.assertIn("archive.former", self.err)
+
     def test_gap_and_scope(self):
         self.core()
         deep = self.a / "gap/deep"

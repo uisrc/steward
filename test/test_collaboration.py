@@ -17,6 +17,51 @@ from fixture import Case, MARKER, dashboard, write
 
 
 class Collaboration(Case):
+    def test_portfolio(self):
+        self.portfolio()
+        out = self.cli("status")
+        self.assertEqual(out.count(self.r), 4)
+        for oid in (self.s, self.p):
+            self.assertIn(oid, out)
+        self.assertEqual(self.ids("list"), ["lab", "flow", "solver"])
+        self.assertEqual(self.ids("list", "--all"),
+                         ["lab", "flow", "a", "b", "solver"])
+        text = self.cli("review", "flow")
+        for line in ("up to 2", "Path: pro/flow/", self.r, "Uses: @solver"):
+            self.assertIn(line, text)
+        self.assertTrue(self.cli("show", "ck").startswith("# ck"))
+        self.cli("review", "ck", code=2)
+        write(self.lab / "README.md", "my notes")
+        self.cli("build")
+        self.assertTrue((self.lab / "INDEX.md").exists())
+        page = self.lab / "index.html"
+        data = dashboard(page.read_text())
+        self.assertEqual(data["profile"]["profile"], "CK")
+        self.assertEqual(len(data["rows"]), 5)
+        write(self.solver / MARKER, 'id="solver"\nfinding="changed"')
+        self.cli("build")
+        self.assertEqual(dashboard(page.read_text()), data)
+        after = self.commit(self.solver)
+        self.assertIn(after, self.cli("show", "solver"))
+        self.assertIn(self.r, self.cli("show", "lab"))
+
+    def test_missing_and_broken(self):
+        self.portfolio()
+        self.cli("build")
+        page = self.lab / "index.html"
+        old = page.read_bytes()
+        self.git(self.solver, "branch", "-m", "other")
+        self.cli("build", code=1)
+        self.assertIn("paper", self.err)
+        self.assertIn("unverified", self.cli("status", code=1))
+        self.assertEqual(page.read_bytes(), old)
+        self.solver.rename(self.base / "saved")
+        self.assertIn("pro/solver absent", self.cli("status"))
+        self.assertIn("pro/solver", self.err)
+        self.assertNotIn("solver", self.cli("html"))
+        self.solver.mkdir()
+        self.cli("list", code=1)
+
     def test_layout(self):
         self.portfolio()
         self.git(self.solver, "switch", "-c", "trial")
@@ -39,6 +84,45 @@ class Collaboration(Case):
         self.assertEqual(self.ids("list", "--all"), ["lab"])
         self.cli("build", cwd=self.solver, active=self.lab, code=1)
 
+    def test_detached_and_prefs(self):
+        self.portfolio()
+        self.git(self.lab, "switch", "-c", "trial")
+        write(self.flow / "etc/config.toml", "review_limit=4")
+        trial = self.commit(self.lab)
+        self.git(self.lab, "switch", "--detach")
+        write(self.lab / "etc/local.toml", "review_limit=5")
+        self.assertIn("up to 5", self.cli("review", "a", cwd=self.a))
+        for opts in (["--head"], ["--branch", "trial"]):
+            data = dashboard(self.cli(*opts, "html"))
+            self.assertEqual(data["profile"]["revision"], self.p)
+            self.assertEqual(data["rows"][1]["revision"], trial)
+            self.assertEqual(data["rows"][-1]["revision"], self.s)
+
+    def test_archives_and_profiles(self):
+        self.portfolio()
+        write(self.solver / MARKER, 'id="solver"\npublish=false')
+        self.commit(self.solver)
+        write(self.profile / MARKER, '''id="ck"
+[archive.retired]
+title="Old"
+url="https://example.invalid/"
+''')
+        self.commit(self.profile)
+        write(self.flow / "profile" / MARKER, 'id="internal"')
+        write(self.lab / MARKER, (self.lab / MARKER).read_text() + '''
+[archive.solver]
+title="Hidden"
+url="https://example.invalid/"
+''')
+        self.commit(self.lab)
+        page = self.cli("html")
+        for term in ("solver", "retired", "internal"):
+            self.assertNotIn(term, page)
+        self.assertIn("retired", self.cli("html", cwd=self.profile))
+        write(self.profile / MARKER, 'id="ck"\ninitials=7')
+        self.commit(self.profile)
+        self.cli("build", code=1)
+
     def test_missing_parent_marker_and_branch(self):
         self.portfolio()
         (self.lab / MARKER).unlink()
@@ -48,6 +132,22 @@ class Collaboration(Case):
         self.assertIn("unverified", out)
         self.assertIn("main", self.err)
         self.assertIn(str(self.lab), self.err)
+
+    def test_direct_broken_checkout(self):
+        self.portfolio()
+        (self.solver / ".git").rename(self.base / "saved.git")
+        self.cli("status", cwd=self.solver, code=1)
+        self.assertIn("paper", self.err)
+        self.cli("build", cwd=self.solver, code=1)
+        self.assertFalse((self.solver / "index.html").exists())
+
+    def test_shared_conflict(self):
+        self.core()
+        file = self.lab / MARKER
+        write(file, file.read_text() + "[children.flow]\n")
+        self.commit(self.lab)
+        self.cli("build", code=1)
+        self.cli("build", cwd=self.flow, code=1)
 
     def test_nested_profile_stays_out(self):
         self.portfolio()

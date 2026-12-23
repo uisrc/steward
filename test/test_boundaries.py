@@ -1,0 +1,61 @@
+# Copyright 2026 Chi-kwan Chan
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
+"""Distinguish physical destinations from the project selected for a view."""
+
+from fixture import Case, LAB, MARKER, dashboard, write
+
+
+class Boundaries(Case):
+    def test_unrelated_outer_branch(self):
+        self.repo(self.lab, branch="misc")
+        write(self.lab / "notes", "Unrelated repository")
+        self.commit(self.lab)
+        child = self.lab / "one/two/child"
+        self.repo(child)
+        write(child / MARKER, 'id="inner"')
+        rev = self.commit(child)
+        self.assertIn(rev, self.cli("show", "inner", cwd=child))
+        self.cli("build", cwd=child)
+        self.assertTrue((child / "index.html").exists())
+
+    def test_parent_marker_only_in_head(self):
+        self.portfolio()
+        self.git(self.lab, "rm", MARKER)
+        write(self.lab / "etc/local.toml", 'branch="absent"')
+        self.cli("build", cwd=self.solver, code=1)
+        self.assertIn("absent", self.err)
+        self.assertFalse((self.solver / "index.html").exists())
+
+    def test_archive_owners_before_targets(self):
+        self.core()
+        url = "https://example.invalid/results"
+        archive = f'[archive.a]\ntitle="Trial"\nurl="{url}"\n'
+        write(self.lab / MARKER, LAB + archive)
+        write(self.flow / MARKER, 'id="flow"\n' + archive)
+        self.commit(self.lab)
+        self.cli("build")
+        page = self.lab / "index.html"
+        previous = page.read_bytes()
+        write(self.flow / MARKER, 'id="flow"\n' + archive.replace(url, url + "2"))
+        self.commit(self.lab)
+        self.cli("build", code=1)
+        self.assertIn("archive.a", self.err)
+        self.assertEqual(page.read_bytes(), previous)
+        write(self.flow / MARKER, 'id="flow"\npublish=false\n' +
+              archive.replace(url, url + "2"))
+        self.commit(self.lab)
+        data = dashboard(self.cli("html"))
+        self.assertEqual([r["id"] for r in data["rows"]], ["lab"])
