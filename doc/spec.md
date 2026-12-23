@@ -23,6 +23,17 @@ of its record.
 Reproducing a result also requires the inputs, code, methods and
 evidence.
 
+### Source and installed commands
+
+The software checkout and source archive include an executable
+`bin/steward`.
+It resolves its own path through symlinks, loads the adjacent
+`mod/steward/` package and preserves the caller's working directory
+and the CLI exit status.
+Support direct execution and `python3 -I -S bin/steward`.
+Use a nested or external environment in this repository to protect the
+launcher.
+
 ### Marker schema
 
 Only `id` is required.

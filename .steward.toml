@@ -1,2 +1,5 @@
 id = "steward"
 title = "Steward AI Project Manager"
+status = "active"
+updated = 2026-12-23
+question = "How do we keep an overview of research that branches in several directions?"
