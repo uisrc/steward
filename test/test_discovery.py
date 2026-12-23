@@ -1,0 +1,50 @@
+# Copyright 2026 Chi-kwan Chan
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
+from fixture import Case, MARKER, write
+
+
+class Discovery(Case):
+    def test_config_file(self):
+        self.use_package()
+        from steward.files import Error
+        from steward.marker import config
+
+        file = self.lab / "etc/local.toml"
+        self.assertEqual(config(file), {})
+        for setting in ("unexpected=2", "min_seconds=-1", 'daily_at="25:00"',
+                        "review_limit=true", 'branch="HEAD"'):
+            write(file, setting)
+            with self.subTest(setting=setting), self.assertRaises(Error):
+                config(file)
+        write(file, 'review_limit=2\ndaily_at="08:00"')
+        self.assertEqual(config(file)["review_limit"], 2)
+
+    def test_local_tree(self):
+        self.use_package()
+        from steward.core import Records, locate
+        from steward.files import Error
+
+        self.core()
+        path, boundary = locate(self.lab)
+        self.assertIsNone(boundary)
+        write(self.lab / "other" / MARKER, 'id="unrelated"')
+        records = Records()
+        records.discover(path)
+        self.assertEqual(list(records.ids), ["lab", "flow", "a", "b"])
+        self.assertEqual(records.rows[self.a].parent, "flow")
+        write(self.a / MARKER, 'id="lab"')
+        with self.assertRaisesRegex(Error, "Duplicate ID"):
+            Records().discover(path)

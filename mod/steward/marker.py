@@ -20,13 +20,14 @@ import tomllib
 from datetime import date
 from urllib.parse import urlsplit
 
-from .files import Error
+from .files import Error, regular
 
 MARKER = ".steward.toml"
 STATES = ("idea", "active", "waiting", "parked", "done", "archived")
 FIELDS = ("question", "finding", "next", "evidence")
 RELATIONS = ("uses", "verifies", "derived_from", "cites", "related")
 PRESERVATION = ("pending", "at-risk", "verified", "recompute", "discard")
+DEFAULTS = {"review_limit": 3, "min_seconds": 60, "daily_at": "00:00"}
 
 
 def name(value):
@@ -100,6 +101,43 @@ def table(data, key, path):
     return value
 
 
+def clock(value):
+    return isinstance(value, str) and re.fullmatch(
+        r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value)
+
+
+def settings(data, path, *, defaults=False):
+    """Validate settings, allowing private metadata in a project marker."""
+    for key, value in data.items():
+        if key in ("review_limit", "min_seconds"):
+            ok = type(value) is int and value >= (key == "review_limit")
+        elif key == "daily_at":
+            ok = clock(value)
+        elif defaults:
+            continue
+        elif key == "branch":
+            ok = branch(value)
+        elif key == "storage":
+            for field, loc in table(data, key, path).items():
+                if field == "purge_days":
+                    ok = type(loc) is int
+                else:
+                    ok = (field in ("home", "work", "scratch", "archive")
+                          and isinstance(loc, str))
+                check(ok, path, "storage." + field)
+            continue
+        else:
+            ok = False
+        check(ok, path, ("defaults." if defaults else "") + key)
+    return data
+
+
+def config(path):
+    if regular(path):
+        return settings(parse(path.read_bytes(), path), path)
+    return {}
+
+
 #==============================================================================
 def marker(raw, path):
     """Return a validated marker with defaults for traversal and display."""
@@ -124,6 +162,7 @@ def marker(raw, path):
     layout = data["children_path"]
     check(layout == "." or name(layout), path, "children_path")
 
+    settings(table(data, "defaults", path), path, defaults=True)
     relations = table(data, "relations", path)
     for key in RELATIONS:
         ids = relations.get(key, [])

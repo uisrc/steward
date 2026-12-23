@@ -15,8 +15,12 @@
 
 """Select an investigation once, then walk local and recorded membership."""
 
-from .files import directory, regular
-from .marker import MARKER, marker
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from .files import Error, absolute, directory, info, regular
+from .marker import MARKER, marker, name
 
 
 def local(path):
@@ -24,3 +28,78 @@ def local(path):
     if directory(path) and regular(file):
         return marker(file.read_bytes(), file)
     return None
+
+
+def locate(root):
+    active = os.environ.get("STEWARD_ROOT")
+    if root is not None:
+        path, boundary = absolute(root), None
+    else:
+        boundary = absolute(active) if active else None
+        cwd = Path.cwd()
+        path = None
+        for here in (cwd, *cwd.parents):
+            if info(here / MARKER) is not None:
+                path = here
+                break
+            if (here / ".git").is_file():
+                raise Error(f"{here}: select a marked project here")
+        if path is None:
+            path = boundary
+    if path is None:
+        raise Error("No project here. Use steward init or --root PATH")
+    if not regular(path / MARKER):
+        raise Error(f"{path}: missing {MARKER}, use init or --root PATH")
+    return path, boundary
+
+
+#==============================================================================
+@dataclass
+class Record:
+    path: Path
+    data: dict
+    parent: str | None
+
+    @property
+    def id(self):
+        return self.data["id"]
+
+
+class Records:
+    def __init__(self):
+        self.rows = {}
+        self.ids = {}
+        self.absent = set()
+
+    def insert(self, record):
+        if record.id in self.ids:
+            first = self.ids[record.id]
+            raise Error(f"Duplicate ID {record.id} at {first} and "
+                        f"{record.path}, rename one project")
+        self.rows[record.path] = record
+        self.ids[record.id] = record.path
+
+    def discover(self, path, parent=None, data=None):
+        if data is None:
+            data = local(path)
+        if not data:
+            return
+        record = Record(path, data, parent)
+        self.insert(record)
+        base = path / data["children_path"]
+        if not directory(base):
+            return
+        for child in sorted(base.iterdir(), key=lambda p: p.name):
+            if child.name.startswith("."):
+                continue
+            if child.is_symlink():
+                if (child / MARKER).exists():
+                    raise Error(f"{child}: remove linked project")
+                continue
+            if not child.is_dir() or info(child / MARKER) is None:
+                continue
+            if not name(child.name):
+                raise Error(f"{child}: rename invalid project directory")
+            if (child / ".git").is_file():
+                continue
+            self.discover(child, record.id)

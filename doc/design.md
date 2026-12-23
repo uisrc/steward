@@ -127,3 +127,12 @@ Otherwise the gap ends the search and a standalone project can choose
 its own branch.
 The evidence helps establish whether the branch matters and never
 substitutes for its contents.
+
+### Two readers answer different questions
+
+What can we work on today?
+For `status`, preferences and destination checks we need the local
+files, including drafts.
+At each marker the local reader inspects only the immediate child
+container, skipping unmarked entries, dot directories and duplicate
+linked worktrees.

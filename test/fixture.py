@@ -23,6 +23,28 @@ import unittest
 from pathlib import Path
 
 MARKER = ".steward.toml"
+LAB = '''id = "lab"
+title = "Accretion studies"
+status = "active"
+children_path = "pro"
+'''
+FLOW = '''id = "flow"
+title = "Flux through the horizon"
+updated = 2026-12-22
+status = "waiting"
+question = "Does the measured flux converge?"
+finding = "The two estimates disagree at the coarsest resolution."
+next = "Repeat both runs at half the spacing."
+evidence = "See research/flux.md and its table of run IDs."
+
+[relations]
+uses = ["solver"]
+'''
+
+
+def write(path, text):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_text(text, encoding="utf-8")
 
 
 class Case(unittest.TestCase):
@@ -31,6 +53,10 @@ class Case(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.base = Path(temp.name).resolve()
         self.lab = self.base / "lab"
+        self.flow = self.lab / "pro/flow"
+        self.a = self.flow / "a"
+        self.solver = self.lab / "pro/solver"
+        self.profile = self.lab / "pro/profile"
         self.env = {k: v for k, v in os.environ.items()
                     if not k.startswith(("GIT_", "STEWARD_"))}
         self.env.update(HOME=str(self.base), GIT_CONFIG_NOSYSTEM="1",
@@ -47,6 +73,13 @@ class Case(unittest.TestCase):
             self.env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1]
                                          / "mod")
 
+    def git(self, path, *args):
+        result = subprocess.run(["git", "-c", "core.hooksPath=/dev/null",
+                                 *args], cwd=path, env=self.env,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
     def cli(self, *args, cwd=None, code=0, active=None):
         env = self.env.copy()
         if active:
@@ -57,6 +90,23 @@ class Case(unittest.TestCase):
         self.assertEqual(run.returncode, code, (args, run.stdout, run.stderr))
         self.err = run.stderr
         return run.stdout
+
+    def commit(self, path):
+        self.git(path, "add", "-A")
+        self.git(path, "commit", "-qm", "Record a measurement")
+        return self.git(path, "rev-parse", "HEAD")
+
+    def repo(self, path, branch="main"):
+        path.mkdir(exist_ok=True, parents=True)
+        self.git(path, "init", "-q", "-b", branch)
+
+    def core(self):
+        self.repo(self.lab)
+        write(self.lab / MARKER, LAB)
+        write(self.flow / MARKER, FLOW)
+        for child in ("a", "b"):
+            write(self.flow / child / MARKER, f'id = "{child}"\n')
+        self.r = self.commit(self.lab)
 
 
     def use_package(self):
