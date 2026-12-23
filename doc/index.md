@@ -7,6 +7,7 @@
 :maxdepth: 1
 :caption: For users
 
+quickstart
 commands
 ```
 
@@ -14,6 +15,7 @@ commands
 :maxdepth: 1
 :caption: For developers
 
+testing
 design
 spec
 ```

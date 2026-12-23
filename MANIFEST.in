@@ -1,1 +1,1 @@
-include .steward.toml bin/steward doc/*.md doc/conf.py doc/Makefile test/*.py
+include .steward.toml AGENTS.md bin/steward doc/*.md doc/conf.py doc/Makefile test/*.py

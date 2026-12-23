@@ -1,0 +1,60 @@
+# Developing and testing Steward
+
+Suppose we are changing the way `show` finds a result.
+A collaborator has staged a correction to the flux measurement but has
+yet to check it.
+Should `show` give us the correction or the value used in the paper?
+
+The [design](design.md#two-readers-answer-different-questions)
+explains why we need both values.
+The [specification](spec.md#revisions) tells us which one each command
+should read.
+Both human developers and AI coding agents can turn this distinction
+into a test without having to reconstruct the original discussion.
+
+## Work from a checkout
+
+Read `AGENTS.md` and `.steward.toml` at the root of the checkout.
+Check the branch, starting commit and local changes before editing.
+With Python 3.11 or later, Git, pytest, Sphinx and MyST available, run
+
+```sh
+./bin/steward status
+pytest
+make -C doc html SPHINXOPTS="-nW"
+```
+
+The tests run in disposable directories with isolated Git identities.
+The manual gets its command reference from `bin/steward` in the same
+checkout.
+Neither requires an installed copy of Steward.
+
+## Run the examples
+
+From `test/`, run the manual on its own with
+
+```sh
+pytest -q test_manual.py
+```
+
+The tests read the examples directly from the Markdown files.
+They supply the edits we would make by hand and check the resulting
+summaries, files and Git revisions.
+When changing an example, keep the command and its expected effect
+together in the same change.
+Distribution checks have their own procedure below.
+
+## Check a change
+
+To test the correction to the flux measurement, commit a marker on
+`main` in a temporary repository.
+On a trial branch, stage a new finding.
+Check that `status` sees the change while `show ID` still gives the
+original finding.
+After committing on the trial branch, `--head show ID` should give the
+correction and `show ID` should still give the original.
+
+Keep the change, its example and its test together.
+When returning the work for review, include the starting revision, the
+patch or authorized commits, the commands you ran and what remains
+unverified.

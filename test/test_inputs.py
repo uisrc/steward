@@ -102,3 +102,12 @@ class Inputs(Case):
         self.repo(self.lab / "nested")
         with self.assertRaises(Error):
             validate_copy(self.lab)
+
+    def test_project_guide_is_independent(self):
+        from pathlib import Path
+
+        source = Path(__file__).resolve().parents[1]
+        guide = self.cli("guide", "--agents", cwd=self.base)
+        self.assertNotEqual(guide, (source / "AGENTS.md").read_text())
+        self.cli("init", "--agents", cwd=self.base)
+        self.assertEqual((self.base / "AGENTS.md").read_text(), guide)

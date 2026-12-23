@@ -15,10 +15,15 @@
 
 """Run the examples readers see, using local repositories and a test identity."""
 
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import sys
+import tomllib
 
-from fixture import Case, MARKER, write
+from fixture import Case, MARKER, dashboard, write
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +35,68 @@ def examples(page, language):
 
 
 class Manual(Case):
+    def setUp(self):
+        super().setUp()
+        # The quick start puts bin/ on PATH. Never fall back to a user's CLI.
+        tools = self.base / "tools"
+        tools.mkdir()
+        for name in ("git", "mkdir"):
+            (tools / name).symlink_to(shutil.which(name))
+        (tools / "python3").symlink_to(sys.executable)
+        self.bin = self.base / "bin"
+        self.bin.mkdir()
+        command = os.environ.get("STEWARD_TEST_COMMAND", ROOT / "bin/steward")
+        (self.bin / "steward").symlink_to(command)
+        self.env.update(PATH=f"{self.bin}:{tools}",
+                        GIT_CEILING_DIRECTORIES=str(self.base),
+                        GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.hooksPath",
+                        GIT_CONFIG_VALUE_0=os.devnull)
+        self.env.pop("PYTHONPATH", None)
+        self.launch = [str(self.bin / "steward")]
+
+    def shell(self, cwd, script, *, from_source=False):
+        env = self.env.copy()
+        if from_source:
+            env["PATH"] = str(self.base / "tools")
+        result = subprocess.run(["/bin/sh", "-ec", script], cwd=cwd, env=env,
+                                stdin=subprocess.DEVNULL, text=True,
+                                capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0,
+                         (script, result.stdout, result.stderr))
+        return result.stdout
+
+    def test_quick_start(self):
+        guide, start, publish, check = examples("quickstart", "sh")
+        question, = examples("quickstart", "toml")
+        self.assertIn(MARKER, self.shell(self.base, guide, from_source=True))
+        self.assertIn("flow draft", self.shell(self.base, start))
+        flow = self.base / "flux-example/flow"
+        marker = flow / MARKER
+        write(marker, marker.read_text() + question)
+        report = self.shell(flow, publish)
+        rev = self.git(flow, "rev-parse", "HEAD")
+        original = tomllib.loads(question)["question"]
+        self.assertIn("idea flow |", report)
+        self.assertIn(original, report)
+        self.assertIn(rev, report)
+
+        edit = "Which grids should we include?"
+        write(marker, marker.read_text().replace(original, edit))
+        self.git(flow, "add", MARKER)
+        result = self.shell(flow, check)
+        self.assertIn("local changes", result)
+        self.assertIn(original, result)
+        self.assertNotIn(edit, result)
+        self.assertIn("index.html#flow", (flow / "README.md").read_text())
+        row, = dashboard((flow / "index.html").read_text())["rows"]
+        self.assertEqual((row["question"], row["revision"]), (original, rev))
+
+        # The developer guide follows the same edit onto a trial branch.
+        self.git(flow, "switch", "-c", "trial")
+        self.git(flow, "commit", "-qm", "Revise the question")
+        self.assertIn(edit, self.cli("--head", "show", "flow", cwd=flow))
+        self.assertIn(original, self.cli("show", "flow", cwd=flow))
+
     def test_marker_and_handoff(self):
         minimum, = examples("spec", "toml")
         note, = examples("spec", "md")
