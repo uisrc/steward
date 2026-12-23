@@ -64,3 +64,27 @@ class Discovery(Case):
         write(self.a / MARKER, 'id="lab"')
         with self.assertRaisesRegex(Error, "Duplicate ID"):
             Records().discover(path)
+
+    def test_working_paths(self):
+        self.use_package()
+        from steward.ancestry import working_paths
+        from steward.core import local, preferences
+
+        self.core()
+        paths = working_paths(self.a, local, None)
+        self.assertEqual(paths, [self.a, self.flow, self.lab])
+        write(self.lab / "etc/config.toml", "review_limit=4")
+        file = self.flow / "etc/local.toml"
+        write(file, "review_limit=2")
+        _, settings, origins = preferences(paths)
+        self.assertEqual(settings["review_limit"], 2)
+        self.assertEqual(origins["review_limit"], file)
+
+    def test_worktree_origin(self):
+        self.use_package()
+        from steward.history import original
+
+        self.core()
+        target = self.base / "second"
+        self.git(self.lab, "worktree", "add", "--detach", target)
+        self.assertEqual(original(target), self.lab)

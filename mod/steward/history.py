@@ -19,8 +19,9 @@ import os
 import subprocess
 from collections import defaultdict
 from io import BytesIO
+from pathlib import Path
 
-from .files import Error, directory, info
+from .files import Error, directory, info, regular
 from .marker import MARKER, branch, marker
 
 
@@ -133,3 +134,45 @@ class History:
                 raise MissingRef(f"{root}: restore missing commit {source}")
             self.trees[key] = Tree(root, oid.strip().decode())
         return self.trees[key]
+
+
+#==============================================================================
+def original(root):
+    """Verify the worktree registration in both directions."""
+    if root is None:
+        return None
+    dot = root / ".git"
+    if dot.is_dir() and not dot.is_symlink():
+        return root
+    if not regular(dot):
+        raise Error(f"{dot}: missing Git metadata")
+    common = git(root, "rev-parse", "--path-format=absolute",
+                 "--git-common-dir").rstrip(b"\n")
+    private = git(root, "rev-parse", "--absolute-git-dir").rstrip(b"\n")
+    common, private = Path(os.fsdecode(common)), Path(os.fsdecode(private))
+    backlink = private / "gitdir"
+    if (common.name != ".git" or private.parent != common / "worktrees"
+            or not directory(common) or not directory(private.parent)
+            or not directory(private) or not regular(backlink)):
+        raise Error(f"{root}: use a registered Git worktree")
+    target = private / os.fsdecode(backlink.read_bytes().rstrip(b"\n"))
+    if Path(os.path.abspath(target)) != dot:
+        raise Error(f"{dot}: repair worktree registration backlink")
+    if not any(row["worktree"] == str(root) for row in worktrees(root)):
+        raise Error(f"{root}: repair missing worktree registration")
+    return common.parent
+
+
+def worktrees(root):
+    """Report the selected repository's own registrations, including HEADs."""
+    if not root:
+        raise Error("Select a project in a Git checkout")
+    entries = git(root, "worktree", "list", "--porcelain", "-z")
+    record = {}
+    for item in entries.split(b"\0"):
+        if item:
+            key, _, value = os.fsdecode(item).partition(" ")
+            record[key] = value
+        elif record:
+            yield record
+            record = {}

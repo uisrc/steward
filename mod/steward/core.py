@@ -19,9 +19,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from .ancestry import settings_file
 from .files import Error, absolute, directory, info, regular
 from .history import Tree
-from .marker import MARKER, marker, name
+from .marker import DEFAULTS, MARKER, config, marker, name
 
 
 def local(path):
@@ -52,6 +53,41 @@ def locate(root):
     if not regular(path / MARKER):
         raise Error(f"{path}: missing {MARKER}, use init or --root PATH")
     return path, boundary
+
+
+def preferences(paths):
+    values = DEFAULTS.copy()
+    origins = dict.fromkeys(values, "built-in")
+    roles = {}
+    for path in paths:
+        base = path / local(path)["children_path"]
+        directory(base)
+        for role in ("profile", "steward"):
+            candidate = base / role
+            if role in roles or candidate.is_file():
+                continue
+            if local(candidate):
+                roles[role] = candidate
+
+    def update(table, origin):
+        for key, value in table.items():
+            if key in DEFAULTS or key.startswith("storage."):
+                values[key] = value
+                origins[key] = origin
+
+    projects = list(reversed(paths))
+    if "profile" in roles:
+        projects.insert(0, roles["profile"])
+    for path in projects:
+        update(local(path).get("defaults", {}), path / MARKER)
+    for file in ("config.toml", "local.toml"):
+        for path in reversed(paths):
+            origin = settings_file(path, file)
+            data = config(origin)
+            update(data, origin)
+            update({"storage." + k: v
+                    for k, v in data.get("storage", {}).items()}, origin)
+    return roles, values, origins
 
 
 #==============================================================================

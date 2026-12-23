@@ -251,3 +251,14 @@ committed marker on the selected branch.
 **Intake.** `scan PATH` inventories the immediate nonhidden,
 unlinked projects, repositories, folders and Markdown files.
 It never writes.
+
+**External checkouts.**
+Verify a linked checkout's Git common directory and the registration
+backlink.
+Use its files at the original's position in the ancestry.
+If the active root is in the same repository, translate its relative
+path into the checkout.
+Refuse an unrelated `STEWARD_ROOT` or a missing in-checkout marker.
+Never silently switch a worker to the original.
+Reading an external checkout requires no Steward registration.
+Leave removal to its launcher.
