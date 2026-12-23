@@ -47,3 +47,31 @@ class Inputs(Case):
                 marker(record + entry, self.lab)
         raw = record + b'children.solver.branch="runs/new"\nrelations.uses=["x"]'
         self.assertEqual(marker(raw, self.lab)["relations"]["uses"], ["x"])
+
+    def test_init(self):
+        self.cli("init", "Dust cloud", "--workspace", cwd=self.base)
+        project = self.base / "Dust cloud"
+        marker = project / MARKER
+        original = marker.read_bytes()
+        self.assertIn(b'id = "dust-cloud"', original)
+        self.assertIn(b'children_path = "pro"', original)
+        self.cli("init", cwd=project, code=1)
+        self.assertEqual(marker.read_bytes(), original)
+        self.cli("init", "bad", "--id", "#", cwd=self.base, code=1)
+        self.assertFalse((self.base / "bad").exists())
+        link = self.base / "link"
+        link.symlink_to(project)
+        self.cli("init", link / "child", cwd=self.base, code=1)
+        self.assertFalse((project / "child").exists())
+
+    def test_launcher(self):
+        import sys
+        from pathlib import Path
+
+        exe = Path(__file__).resolve().parents[1] / "bin/steward"
+        link = self.base / "run"
+        link.symlink_to(exe)
+        self.launch = [sys.executable, "-I", "-S", link]
+        self.cli("init", "trial", cwd=self.base)
+        self.assertTrue((self.base / "trial" / MARKER).is_file())
+        self.cli("init", "trial", cwd=self.base, code=1)

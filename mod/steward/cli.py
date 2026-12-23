@@ -1,0 +1,61 @@
+# Copyright 2026 Chi-kwan Chan
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
+"""Dispatch both entry points through the same argument parser."""
+
+import argparse
+import sys
+
+from . import intake
+from .files import Error
+
+
+class Parser(argparse.ArgumentParser):
+    def __init__(self, **options):
+        super().__init__(allow_abbrev=False, **options)
+
+
+def parse(argv):
+    parser = Parser(prog="steward",
+                    description="Review local projects and committed results.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="create one project marker")
+    init.add_argument("path", nargs="?", default=".")
+    init.add_argument("--id")
+    init.add_argument("--children-path")
+    group = init.add_mutually_exclusive_group()
+    presets = ("idea", "attempt", "paper", "workspace", "program", "software")
+    for flag in presets:
+        layout = "." if flag in ("idea", "attempt", "paper") else "pro"
+        group.add_argument("--" + flag, action="store_const", dest="preset",
+                           default=".", const=layout)
+    args = parser.parse_args(argv)
+    return args
+
+
+def run(args):
+    cmd = args.command
+    if cmd == "init":
+        return intake.init(args)
+
+
+def main(argv=None):
+    args = parse(argv)
+    try:
+        run(args)
+    except (Error, OSError, UnicodeError) as e:
+        print(f"steward: {e}", file=sys.stderr)
+        return 1
+    return 0

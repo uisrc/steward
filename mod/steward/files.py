@@ -15,6 +15,61 @@
 
 """Check local paths before reading or replacing files."""
 
+import stat
+from pathlib import Path
+
 
 class Error(Exception):
     """A diagnostic for the owner of a project."""
+
+
+def info(path):
+    """Return lstat information, or None for an absent path."""
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
+def directory(path):
+    """Require a real directory if the path exists."""
+    entry = info(path)
+    if entry is None:
+        return False
+    if not stat.S_ISDIR(entry.st_mode):
+        raise Error(f"{path}: expected a directory, remove link or file")
+    return True
+
+
+def absolute(name, *, folder=True):
+    """Resolve a literal path, rejecting links before applying '..'."""
+    path = Path(name)
+    base = Path(path.anchor) if path.is_absolute() else Path.cwd()
+    parts = path.parts[bool(path.anchor):]
+    for i, part in enumerate(parts):
+        if part == "..":
+            base = base.parent
+            continue
+        base /= part
+        if base in (Path("/tmp"), Path("/var"), Path("/etc")):
+            base = base.resolve()
+        if folder or i < len(parts) - 1:
+            directory(base)
+        elif base.is_symlink():
+            raise Error(f"{base}: use the original, not a symlink")
+    return base
+
+
+def regular(path, *, single=False):
+    """Reject non-files and, for replacements, files with other names."""
+    entry = info(path)
+    if entry is None:
+        return False
+    if not stat.S_ISREG(entry.st_mode) or single and entry.st_nlink != 1:
+        raise Error(f"{path}: move unsafe or linked file aside")
+    return True
+
+
+def vacant(path):
+    if info(path) is not None:
+        raise Error(f"{path}: occupied, move it aside or choose another path")

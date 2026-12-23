@@ -80,3 +80,27 @@ committed in its own repository (section 4).
 Skip submodule pointers and duplicate linked worktrees.
 Discovering a checkout, profile or URL grants no permission to run
 code or retrieve data.
+
+## 3. Core command contract
+
+`steward` and `python -m steward` accept the same arguments and
+provide the same help and behavior.
+
+| Command after `steward` | Input and result | Permitted writes |
+| --- | --- | --- |
+| `init [PATH] [--id ID] [--children-path NAME]` | Default path is the current directory. Report the new marker. | Missing directories and one new marker |
+
+For `init`, lowercase the basename, replace runs outside ASCII letters
+and digits with one hyphen and trim outer hyphens.
+An empty result requires `--id`.
+Write the ID, the original basename as title and status `idea`,
+omitting the default layout.
+Never overwrite a marker or change Git, membership or login services.
+
+The six optional presets select one of two layouts.
+Allow at most one preset.
+`--idea`, `--attempt` and `--paper` select `"."`.
+`--workspace`, `--program` and `--software` select `"pro"`.
+An explicit `--children-path` wins.
+There is no stored project type.
+By itself, `--attempt` creates only the marker.

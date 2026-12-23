@@ -39,6 +39,10 @@ def identifier(value):
     return isinstance(value, str) and re.fullmatch("[a-z0-9][a-z0-9-]*", value)
 
 
+def slug(title):
+    return re.sub("[^a-z0-9]+", "-", title.lower()).strip("-")
+
+
 def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 

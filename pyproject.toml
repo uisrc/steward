@@ -7,6 +7,9 @@ name = "steward"
 dynamic = ["version"]
 requires-python = ">=3.11"
 
+[project.scripts]
+steward = "steward.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["mod"]
 namespaces = false
