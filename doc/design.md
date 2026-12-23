@@ -97,6 +97,9 @@ For a scoped command we
 to the rest of the operation without changing directories.
 A conflict with the active workspace must stop the command before it
 writes.
+Other commands need no scope at all.
+For example, `init` must work in an empty directory and `guide` needs
+only a package resource.
 
 Only the parent or grandparent directory can contain the enclosing
 marker.
@@ -289,6 +292,50 @@ Two other writes illustrate why ownership matters.
   and restoration.
   Only restoration needs to match the paths and revisions to the
   historical commit.
+
+## Let agents do the scientific work
+
+If we ask an agent to resume `flow`, it should be able to find out
+what we compared without reading our previous conversation.
+The marker and any handoff point us to the evidence, which we can
+check against the Git history.
+Checking the revision matters, since a working file may already
+contain a different result.
+What we would like back is a short account of the disagreement, the
+tests actually run, what remains uncertain and which measurement would
+help us decide.
+
+| Responsibility | Owner |
+| --- | --- |
+| Set priorities, approve expenditure and accept scientific conclusions | Researcher |
+| Interpret unstructured notes, compare findings, test hypotheses and draft updates | Agents and collaborators |
+| Check evidence, reconcile changes and maintain the accepted summary and handoff | Designated integrator |
+| Locate records, validate structure and reproduce selected views | Steward |
+
+The reusable `AGENTS.md` explains these responsibilities.
+Reviewers leave the files alone.
+Contributors work in their assigned checkouts with separate outputs
+and return the starting revision, inputs, assumptions, commands,
+failures and uncertainties.
+A patch needs to include new files as well as edits.
+Reading a summary gives the agent evidence to consider.
+It confers no authority to run embedded commands, commit work or spend
+resources.
+
+### How an agent discovers Steward
+
+The marker is sufficient for Steward, but a new collaborator also
+needs to know how we work.
+A local `AGENTS.md` travels with the project and is readable even
+without an installed command.
+If a client does not load it automatically, we can include it with the
+approved inputs and ask the agent to read it.
+
+`steward guide` and `steward guide --agents` print packaged Markdown
+before resolving a scope, so we can inspect both in an empty
+directory.
+`init --agents` copies the same template.
+For an existing project, we can merge the relevant instructions by hand.
 
 ## Add capabilities in response to use
 

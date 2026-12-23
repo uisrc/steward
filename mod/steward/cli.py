@@ -44,6 +44,7 @@ def parse(argv):
     init = commands.add_parser("init", help="create one project marker")
     init.add_argument("path", nargs="?", default=".")
     init.add_argument("--id")
+    init.add_argument("--agents", action="store_true")
     init.add_argument("--from-state", action="store_true")
     init.add_argument("--children-path")
     group = init.add_mutually_exclusive_group()
@@ -52,6 +53,9 @@ def parse(argv):
         layout = "." if flag in ("idea", "attempt", "paper") else "pro"
         group.add_argument("--" + flag, action="store_const", dest="preset",
                            default=".", const=layout)
+    guide = commands.add_parser("guide", help="print a workflow guide")
+    guide.add_argument("--agents", action="store_true",
+                       help="print the reusable AGENTS.md template")
     scan = commands.add_parser("scan", help="inspect one directory")
     scan.add_argument("path")
     add = commands.add_parser("add", help="preview or import a project")
@@ -84,7 +88,7 @@ def parse(argv):
         if args.root is not None or args.command:
             parser.error("--refresh PATH takes no command or --root")
         args.root, args.command = args.refresh, "build"
-    literal = ("init", "scan")
+    literal = ("init", "guide", "scan")
     if args.root is not None and args.command in literal:
         parser.error(f"--root is not used by {args.command}")
     if args.command not in PREVIEWS and (args.head or args.branch is not None):
@@ -100,6 +104,9 @@ def run(args):
         return intake.init(args)
     if cmd == "scan":
         return intake.scan(args.path)
+    if cmd == "guide":
+        text = review.resource("agents.md" if args.agents else "guide.md")
+        return print(text, end="")
     scope = Scope(args)
     if cmd == "add":
         return intake.add(scope, args)

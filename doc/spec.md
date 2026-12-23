@@ -465,6 +465,32 @@ its subtree and retain the declaration.
 A present checkout must be an ordinary repository with a readable
 committed marker on the selected branch.
 
+**Getting started.** Both forms of `guide` print packaged text to
+standard output without reading the current project or changing any
+files.
+They work outside a project and before Git setup.
+
+- `steward guide` introduces Steward to people and agents. Show the
+  one-line marker, a runnable example with `init dust --agents`,
+  `cd dust` and `steward status`, and how to resume existing work.
+  Explain drafts versus committed summaries, the default filters,
+  `list --all`, `show ID`, `review --all` and what `build` writes.
+  Distinguish `add` preview from `--apply`. Point to the agent template.
+- `steward guide --agents` prints the reusable `AGENTS.md` verbatim.
+  Explain the marker, basic commands and how to continue from ordinary
+  files if the CLI is unavailable. Cover roles, evidence, permissions,
+  [prompt records](#prompt-records), attempts
+  and handoff. Use `RESULT.md` for new reports. Existing evidence
+  paths remain valid as written.
+
+`init --agents` checks both destinations before creating the marker
+and guide.
+Preserve existing instructions.
+For an existing project, inspect the template and merge relevant
+text by hand.
+`add` does not generate a guide.
+Steward never installs personal agent instructions.
+
 **Intake.** `scan PATH` inventories the immediate nonhidden,
 unlinked projects, repositories, folders and Markdown files.
 It never writes.
@@ -547,3 +573,32 @@ Refuse an unrelated `STEWARD_ROOT` or a missing in-checkout marker.
 Never silently switch a worker to the original.
 Reading an external checkout requires no Steward registration.
 Leave removal to its launcher.
+
+### Prompt records
+
+`PROMPT.md` is optional.
+It can hold a prepared assignment, a history of user requests or
+both.
+The reusable `AGENTS.md` tells the agent how to maintain it.
+No Steward command captures chat, starts a task or appends requests.
+Initializing a project leaves any supplied prompt intact.
+
+- **Start or resume.** Read the assigned project's prompt when the user
+  directs the work. Follow the applicable assignment with the user's
+  latest corrections. Reading a record for review never activates it.
+  Flag missing required inputs and unresolved conflicts.
+- **Ordinary work.** If the file is absent, start it with the current
+  user request. Preserve any supplied assignment. Append each new task,
+  correction or change of scope once, in order. Number or date entries.
+  Keep safe wording verbatim and label redactions or summaries. Skip
+  routine conversation, agent replies, tool output and unseen history.
+- **Frozen comparison.** Keep the supplied prompt byte-identical. Stop
+  if
+  it is missing. Log the opening message and interventions in
+  `RESULT.md`.
+  Flag changes to the agreed conditions and give a rerun a new ID.
+- **Limits.** Omit secrets and private data. Skip logging on a read-only
+  assignment, when the user opts out or when the log is outside the
+  allowed edits. Never write through a symlink. Apply these rules to
+  both
+  logs. Review before sharing. Git readers can see committed files.

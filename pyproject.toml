@@ -18,7 +18,7 @@ where = ["mod"]
 namespaces = false
 
 [tool.setuptools.package-data]
-steward = ["data/*.html"]
+steward = ["data/*.html", "data/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["test"]

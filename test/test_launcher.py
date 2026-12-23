@@ -29,7 +29,7 @@ class Launcher(Case):
         self.core()
 
     def test_isolated_checkout(self):
-        cases = [("html",), ("list", "--all")]
+        cases = [("guide",), ("guide", "--agents"), ("html",), ("list", "--all")]
         expected = [self.cli(*args) for args in cases]
         self.launch = [sys.executable, "-I", "-S", self.script]
         self.assertEqual([self.cli(*args) for args in cases], expected)

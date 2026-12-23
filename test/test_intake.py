@@ -61,8 +61,13 @@ class Intake(Case):
         self.commit(self.lab)
         self.assertNotIn("Private", self.cli("show", "aperture"))
 
-    def test_state(self):
+    def test_guides_and_state(self):
         self.lab.mkdir()
+        guide = self.cli("guide", "--agents")
+        write(self.lab / "AGENTS.md", "keep")
+        self.cli("init", "--agents", code=1)
+        self.assertFalse((self.lab / MARKER).exists())
+        (self.lab / "AGENTS.md").unlink()
         note = self.lab / "research/STATE.md"
         for bad in (HANDOFF.replace("archived", "unknown"),
                     HANDOFF.replace("Next:", "Question:"),
@@ -70,8 +75,9 @@ class Intake(Case):
             write(note, bad)
             self.cli("init", "--from-state", code=1)
         write(note, HANDOFF)
-        self.cli("init", "--from-state", "--workspace")
+        self.cli("init", "--from-state", "--agents", "--workspace")
         self.assertEqual(note.read_text(), HANDOFF)
+        self.assertEqual((self.lab / "AGENTS.md").read_text(), guide)
         self.assertIn("aperture", self.cli("status"))
         self.assertIn("pro", self.cli("config"))
 

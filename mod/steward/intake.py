@@ -28,7 +28,7 @@ from .files import Error, absolute, directory, info, regular, vacant
 from .history import git
 from .marker import MARKER, identifier, marker, slug
 from .ownership import attachment_owner, check_owner, reserved, same_slot
-from .review import Unknown
+from .review import Unknown, resource
 from .sources import clone, remote
 
 
@@ -44,6 +44,8 @@ def init(args):
     path = absolute(args.path)
     target = path / MARKER
     vacant(target)
+    if args.agents:
+        vacant(path / "AGENTS.md")
     data = dict(id=slug(path.name), title=path.name, status="idea")
     if args.from_state:
         note = path / "research" / "STATE.md"
@@ -61,6 +63,8 @@ def init(args):
     if layout != ".":
         data["children_path"] = layout
     outputs = {target: encode(data, target)}
+    if args.agents:
+        outputs[path / "AGENTS.md"] = resource("agents.md").encode()
     path.mkdir(parents=True, exist_ok=True)
     for file, raw in outputs.items():
         with file.open("xb") as f:
