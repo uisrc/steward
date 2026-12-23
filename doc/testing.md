@@ -7,10 +7,8 @@ Should `show` give us the correction or the value used in the paper?
 
 The [design](design.md#two-readers-answer-different-questions)
 explains why we need both values.
-The [specification](spec.md#revisions) tells us which one each command
-should read.
-Both human developers and AI coding agents can turn this distinction
-into a test without having to reconstruct the original discussion.
+The [revision rules](spec.md#revisions) tell us which value each
+command should read.
 
 ## Work from a checkout
 
@@ -58,14 +56,6 @@ Keep the change, its example and its test together.
 When returning the work for review, include the starting revision, the
 patch or authorized commits, the commands you ran and what remains
 unverified.
-
-## Choose checks for the change
-
-The
-[acceptance cases](spec.md#6-compatibility-and-open-acceptance-cases)
-give the expected behavior for a rebuild.
-For a change to one part of Steward, the following checks are
-particularly useful.
 
 | Change | What to check |
 | --- | --- |

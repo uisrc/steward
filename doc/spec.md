@@ -1,33 +1,11 @@
-# Steward specification
+# Projects and publication
 
-When we return to a project, we would like to know what work exists,
-what the investigators have recorded and which decisions still need
-attention.
-Steward makes these questions answerable from ordinary files and local
-Git history.
-
-This document specifies what a person or an AI coding agent needs to
-implement and
-[how to check it](#6-compatibility-and-open-acceptance-cases).
-The [design](design.md) explains why the rules take this form.
-Together they describe revision 3 of the rebuild contract, with
-optional [prompt records](#prompt-records) and
-[multiple attempts](#multiple-attempts).
-These conventions leave the CLI, marker schema and version 1 lock
-format unchanged.
-
-| Implement in this order | What a user can do |
-| --- | --- |
-| **Core**, sections 1–4 | Start with one file, nest projects in one repository, inspect drafts, review committed results and build a local dashboard. |
-| **Collaboration**, section 5 | Combine independent histories, use a profile, exchange handoffs and preview work in a separate checkout. |
-| **Operations**, section 5 | Optionally manage worktrees, restore checkpoints or schedule updates. |
-
-Each extension is optional.
-Even the core must recognize reserved data such as profile directories
-and independent membership.
-If a requested feature is unavailable, explain the limitation before
-writing.
-Never present a partial result as complete.
+A working directory tells us what we can work on today.
+When we ask which result went into a paper, we need the record at a
+particular Git revision.
+This page describes how Steward finds the two records, what it makes
+public and which files it can change.
+See the [command reference](commands.md) for the available options.
 
 ## 1. Projects and records
 
@@ -201,7 +179,7 @@ and places the result under the **scope**.
 ### Scope examples
 
 Let `L` denote the absolute path to `lab` in
-[case B](#b-one-portfolio-three-repositories).
+[the lab example](#one-lab-three-repositories).
 Assume `STEWARD_ROOT` is unset unless specified.
 Working in an unmarked subdirectory selects the same enclosing
 project, but relative paths such as `..` still start at the working
@@ -506,7 +484,6 @@ Never acknowledge a failed scheduled publication.
 
 ## 5. Optional capabilities
 
-A rebuild claiming the full workflow supports all the groups below.
 Unless given a literal path, these commands use the same scope and
 preferences as the core.
 
@@ -897,37 +874,25 @@ Retain it separately or safely reuse it.
 Never take over an unverified directory or install services as a side
 effect of installing Python software.
 
-## 6. Compatibility and open acceptance cases
+## One lab, three repositories
 
-Each case gives a required result for an independent implementation.
-Start each variation from the named clean fixture.
-Use disposable Git repositories and simulate service registration.
-Compare public fields, selected IDs, revisions, exits and effects.
-Typography and prompt wording may vary.
-
-### A. One file, then one repository
-
-In an empty directory, `steward init dust` creates just the marker.
-Replace its contents with the minimum example in section 1.
-From inside `dust`, `status` shows a draft.
-`build` fails without creating a view.
-Repeat with a newly initialized Git repository and only a staged
-marker.
-
-For a separate core fixture, create the following tree.
-Use the lab marker below **only through `children_path`** and the
-complete flow marker.
-Give `a` and `b` only their IDs.
-Commit all four markers to `main`.
+Suppose our two attempts share the lab's Git history, while the
+solver and profile each have their own repository.
 
 ```text
 lab/
     .steward.toml
-    pro/flow/
-        .steward.toml
-        a/.steward.toml
-        b/.steward.toml
+    pro/
+        flow/
+            .steward.toml
+            a/.steward.toml
+            b/.steward.toml
+        solver/.steward.toml
+        profile/.steward.toml
 ```
+
+The lab tracks the following marker on `main` and ignores the
+`pro/solver/` and `pro/profile/` directories.
 
 ```toml
 id = "lab"
@@ -940,6 +905,9 @@ branch = "paper"
 
 [children.profile]
 ```
+
+The marker in `pro/flow/` records the result and identifies the
+solver it uses.
 
 ```toml
 id = "flow"
@@ -955,50 +923,12 @@ evidence = "See research/flux.md and its table of run IDs."
 uses = ["solver"]
 ```
 
-From `lab`, `list --all` gives `lab, flow, a, b` in order and `list`
-gives `lab, flow`.
-Check with `status` that all four projects share a revision.
-`show flow` omits the unresolved solver link.
-Check the core rows in the [scope examples](#scope-examples).
-
-Edit and stage the finding.
-`status` reports a change while `show flow` retains the committed
-finding.
-Try renaming the local ID and removing the local marker separately.
-In both cases the published ID remains associated with the old revision.
-
-### B. One portfolio, three repositories
-
-Starting from A, use the full lab marker, add a handwritten
-`README.md` and ignore `/pro/solver/` and `/pro/profile/` in the
-parent.
-Commit these changes on `main`.
-Create two independent repositories.
-
-- In `pro/solver`, commit a marker with ID `solver` and status
-  `active` on `paper`.
-- In `pro/profile`, commit a marker with ID `ck`, `initials = "CK"`
-  and `review_limit = 2` in `[defaults]` on `main`.
-
-Let R, S and P denote the full commit IDs of the lab, solver and
-profile respectively.
-
-| Operation from the lab | Expected result |
-| --- | --- |
-| `status` | Six local projects. Four at R, solver at S, profile at P. |
-| `list --all` | `lab, flow, a, b, solver` |
-| `list` | `lab, flow, solver` |
-| `review flow` | One body, path `pro/flow/`, revision R, `Uses: @solver` and a prompt for up to two decisions. |
-| `show ck` | Profile summary beginning `# ck`. `review ck` fails with exit 2. |
-| `build` | Five rows and a separate CK profile. Preserve a handwritten README and generate `INDEX.md`. |
-| New solver commit on `paper` | Only S changes on the next read. No parent commit. |
-| Missing solver directory | Warn, show absence in status, retain the declaration and omit the solver row and link. |
-| Present solver without `paper` | Fail publication and leave both views untouched. |
-
-For example, a compatible `show flow` from the lab includes these
-lines, substituting R's full hash.
-The agent can locate the evidence relative to the record's directory
-and verify the revision.
+Give the attempts the IDs `a` and `b`.
+The solver publishes as `solver` on `paper` and the profile as
+`ck` on `main`.
+From the lab, `list --all` shows `lab`, `flow`, `a`, `b` and `solver`.
+The profile appears separately.
+In the output of `show flow`, `<R>` stands for the full lab commit ID.
 
 ```text
 # flow | Flux through the horizon
@@ -1013,181 +943,7 @@ Evidence: See research/flux.md and its table of run IDs.
 Uses: @solver
 ```
 
-### C. Previews, visibility and failure recovery
-
-- Give the lab a `trial` branch with a changed finding and the same
-  membership.
-  In a detached checkout of it, stage a second change.
-  Default `show flow` reads R. `--head` and `--branch trial` read the
-  first change.
-  Both keep solver at S and profile at P when those checkouts are
-  present.
-  Neither selector accepts `build`.
-- Commit `publish = false` on `flow`.
-  Its two attempts and its own row disappear from lab views.
-  In a separate case, hide `solver`, leave `uses = ["solver"]` in the
-  `[relations]` table of `flow` and add an archive with ID `solver`.
-  Neither the ID, the edge nor the archive may occur in that fixture's
-  lab exports.
-  Now write `Ask @solver` in the public finding.
-  That literal text remains, with no generated link.
-  Put a distinct archive in the profile and verify it stays out too.
-- With good views already present, try a misspelled root branch,
-  duplicate ID, linked output and numeric profile initials separately.
-  Each fails before replacement.
-  A committed hidden lab root succeeds with zero rows.
-  Repeat a valid build and check that unchanged files retain their
-  modification times.
-- Change a marker on an independent child without staging it.
-  Run a manual build and a simulated scheduled pass.
-  Neither includes that edit.
-  Deliver a second commit during publication and verify that a later
-  pass still sees the event.
-
-### D. Extension checks
-
-- Import a marked archived handoff containing a private tail.
-  Preview writes nothing.
-  Apply preserves the date, status and original bytes.
-  The tail never enters a summary. Attaching again refuses overwrite.
-- Discover an external detached worktree in a directory containing
-  spaces. Verify one portfolio entry per ID, unchanged original files
-  and index, and refusal to remove the external checkout.
-- Tag a checkpoint, advance `main` and restore the tag into a fresh
-  location. Verify exact child pins, including a nested child. Change
-  the working lock or dirty an existing child. Refuse restoration
-  without changing that child.
-- Simulate a missing publication ref during a scheduled pass. Preserve
-  prior outputs and the acknowledgment state. Repair the ref and verify
-  a successful retry. Never register a real service for this test.
-
-### E. Changes of ownership and layout
-
-Use a fresh fixture for each variation.
-Check the command's exit, diagnostic and effects on both success and
-failure.
-
-- **Core.**
-  Build beside a handwritten README.
-  Move that file aside, commit `publish = false` for a previously
-  visible project and rebuild.
-  Both Markdown copies and the HTML must omit the withdrawn project.
-  Separately, build with a handwritten INDEX and no README.
-  Create the README and preserve the exact INDEX bytes.
-- **Collaboration.**
-  In B, leave the solver slot empty.
-  Try to add a new idea and a different local repository to that slot.
-  Both preview and apply refuse.
-  No new entry appears in the next build.
-  Also reserve a slot added only to a working marker and one removed
-  only locally.
-- **Collaboration.**
-  Switch the solver to `trial` and set its local branch to `trial`.
-  Change the lab layout to `sets` without committing.
-  Read from both directories before and after staging the layout edit.
-  Both use `paper`.
-  An explicit solver `--head` still reads `trial`.
-  Commit the move in the parent.
-  The old slot now selects `trial` directly and disappears from the
-  parent's publication.
-- **Operations.**
-  Try `lock` with an unrecognized file, then separately with a valid
-  old lock after a child advances.
-  Preserve the first and refresh the second.
-  Try `work TASK` where `work` is a child container or a declared flat
-  child.
-  Both refuse without changing Git metadata.
-- **Operations.**
-  With simulated services, install, create the log at the configured
-  path, uninstall and install again with a different schedule.
-  Require exactly one new job and intact custom hooks.
-
-### F. Boundaries and competing claims
-
-Use independent fixtures.
-For each refusal check exit 1, a useful diagnostic and unchanged
-files and Git state.
-For commands with a preview, try both forms separately.
-
-- **Core.**
-  Put an independent `main` project beneath two unmarked directories
-  in a plain repository whose only branch is `other`.
-  Opening the project directly works.
-- **Collaboration.**
-  Break a declared parent's publication ref.
-  Direct reads must report the failure even when the child has a
-  usable `main`.
-- **Core.**
-  Give two visible projects conflicting archives for a third, live ID.
-  Reject the build and keep the prior views.
-  Accept identical declarations.
-  Ignore declarations made only in hidden subtrees.
-- **Collaboration.**
-  A parent reserves `sets/dish`.
-  Give `sets/` a draft marker.
-  From there try to import a different checkout as `dish`.
-  It must never enter the next parent build.
-  A free sibling remains usable.
-  Repeat with `Dish` reserved and `dish` requested, using the
-  filesystem's actual name comparison.
-- **Operations.**
-  A shared project declares a missing independent child.
-  Put another repository at the shared project's location.
-  Refuse restoration through it, including with a valid lock.
-  Repeat at a named container.
-  Restore successfully on an ordinary shared path.
-- **Operations.**
-  Try `work task` with `!/work/` and `!/work/**` in the owner's
-  `.gitignore`.
-  Require an effectively ignored checkout or a clean refusal.
-  With no competing rule, require success and verify the original
-  checkout stays clean.
-
-### G. Virtual environments
-
-Run Steward without site packages, pip or uv.
-Check a marker-only project, then repeat with each
-[environment layout](#python-environments).
-Try both creation orders.
-Take a fresh snapshot after each operation by the environment manager
-so its changes are distinguishable from Steward's.
-
-- Check the draft, commit the marker and a real child, then compare
-  `status`, `list --all`, `review --all` and `build` before and after
-  shell activation.
-  Only the two projects appear.
-  Keep the same IDs, revisions and generated views.
-  Preserve environment files, activation scripts, link targets, ignore
-  rules and the Git index.
-- An active Python environment from another project cannot redirect a
-  command.
-  From an unmarked location, verify the missing-project error, the
-  optional `STEWARD_ROOT` fallback and an explicit `--root` override.
-- Check which new records Git ignores.
-  Correct any broad exclusions in the disposable fixture as the owner
-  before the publication check.
-  Steward must leave those decisions to the owner.
-
-Use `python3 -m venv --without-pip PATH` for the required fixtures.
-When available, exercise uv separately as an alternative creator.
-
-### H. Source and installed commands
-
-- Run the source launcher from another project, directly and with
-  isolated Python.
-  Include paths with spaces and a symlink to the launcher.
-  Compare guides, project selection and error codes.
-- For each environment layout install a local wheel with no software
-  checkout.
-  Run the generated command, check module parity and build a dashboard
-  from committed research.
-  A missing declared software child must warn without preventing
-  publication of the other records.
-- Add the software checkout in its own repository.
-  Show that its launcher sees a local guide edit while the wheel keeps
-  the original.
-  Install editable, edit again and require the installed command to
-  pick it up.
-  Check launcher bytes, permissions, activation files, ignore rules
-  and the parent Git index.
-  Run with pip and repeat with uv when available.
+A new commit on `paper` can change the solver's summary while the
+revision of `flow` stays the same.
+For the exact pair used in a calculation, keep a
+[checkpoint](use.md#sharing-a-solver-between-projects).

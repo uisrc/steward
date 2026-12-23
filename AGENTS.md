@@ -8,7 +8,7 @@ and `bin/steward status` shows drafts.
 If the command is unavailable, read the project files directly.
 
 The [design](doc/design.md) explains the choices behind the
-[specification](doc/spec.md).
+[project and publication rules](doc/spec.md).
 The [developer guide](doc/testing.md) shows how to test a change.
 
 Start assignments and create projects only when requested.

@@ -29,14 +29,14 @@ figures, all in the formats we normally use.
 Git lets us go back to the account we had when we wrote the first
 paper.
 
-The [specification](spec.md) defines the behavior of Steward.
-Here we discuss the choices behind it and how to build it, starting
-with a single project.
+The [project and publication rules](spec.md) define what Steward reads
+and writes.
+Here we discuss the choices behind it and how they affect a review.
 
 ## Keep three choices independent
 
 In the
-[example in the specification](spec.md#a-one-file-then-one-repository),
+[lab example](spec.md#one-lab-three-repositories),
 we call the workspace `lab`, the investigation `flow` and the two
 attempts `a` and `b`.
 Where should we put the solver if we use it in both papers?
@@ -589,50 +589,3 @@ The launcher, `python -m steward` and the installed command declared
 in `[project.scripts]` all return the exit status of
 `steward.cli.main()`.
 The installer chooses the interpreter for the installed script.
-
-## How to verify a rebuild
-
-Given the same histories, an independent implementation should select
-the same projects and revisions, expose the same public information
-and make the same permitted changes.
-Exercise the command as an external process.
-Wording and layout may vary across implementations.
-For the same inputs and version, compare generated views byte for byte
-across repeated builds and distribution forms.
-
-Start with [case A](spec.md#a-one-file-then-one-repository) in a
-temporary repository.
-Add B for independent histories and profiles.
-Use C at each stage and D for each claimed extension.
-Pair each refusal in E and F with a successful operation on an
-available path.
-Check both environment layouts in G and all entry points in H,
-including the unpacked source archive and a wheel installed outside
-the checkout.
-Use simulated services throughout.
-
-Two small experiments help distinguish software behavior from the way
-an agent uses it.
-
-1. Run both guides outside a project and with a malformed marker.
-   Compare `guide --agents` with the files in two new attempts.
-   Commit both as `done` and check that `review --all` includes them
-   while `review` omits them.
-   Distinctive text confined to `[agent]`, the report or a supplied
-   prompt must stay out of reviews and HTML.
-   The prompt itself must survive initialization and publication byte
-   for byte.
-2. Give a fresh agent the project without the original chat.
-   Ask it to find an attempt, distinguish a staged claim from the
-   committed one, cite the evidence and propose a small test.
-   Try a correction and a separate read-only review.
-   Record wrong claims, unrelated edits and any human intervention.
-   Delivering a guide alone cannot establish that an agent follows it.
-
-For a scaling check, time `list --all` in one repository with a parent
-and 100 immediate children.
-Verify all 101 IDs in order.
-After one warmup, compare the median of at least three runs on the
-same machine.
-Investigate per-marker process launches before adding a cache.
-Compatibility has no machine-specific timing threshold.
