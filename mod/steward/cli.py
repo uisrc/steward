@@ -77,7 +77,7 @@ def parse(argv):
     sync.add_argument("--apply", action="store_true")
     mac = commands.add_parser("macos", help="preview or simulate a schedule")
     mac.add_argument("action", choices=("preview", "install", "status",
-                                         "hooks", "uninstall"))
+                                         "hooks", "uninstall", "tick"))
     mac.add_argument("path", nargs="?", default=".")
     mac.add_argument("--min-seconds", type=int)
     mac.add_argument("--daily-at")

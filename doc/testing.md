@@ -71,4 +71,5 @@ particularly useful.
 | --- | --- |
 | Repository membership | Advance only the solver in a three-repository lab. A missing child permits a partial view. A missing branch or conflicting declaration stops publication. |
 | Publication | Distinguish an unrelated enclosing repository from a parent whose marker was deleted locally. After an archive conflict the old dashboard must be byte for byte unchanged. |
+| Refresh | With a simulated clock, signal two changes before the deadline and one during publication. The third must remain pending. Check daily catch-up after a long pause. |
 | Traversal | Run `pytest -s test/scale.py` for 100 children. Check all IDs in order and compare the median of three runs after one warmup on the same machine. |

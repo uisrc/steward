@@ -70,3 +70,26 @@ def tick(path, job, publish, *, now=None):
     publish()
     save(path, dict(last=now, deadline=None, acknowledged=signals))
     return True
+
+
+def publish(job):
+    """Use the approved root branch and review limit in the frozen command."""
+    from .core import Records
+    from .history import History
+    from .review import build, prompt, public
+
+    root = Path(job["root"])
+    branch = job["repositories"][str(root)]
+    history = History()
+    records = Records()
+    records.visit(root, history.tree(root, branch), branch, history)
+    rows, profile = public(records, root)
+    build(root, rows, profile, prompt(job["review_limit"]))
+
+
+def signal(job, checkout, branch):
+    """Simulate the post-commit decision in a disposable original checkout."""
+    if branch and job["repositories"].get(str(checkout)) == branch:
+        event = checkout / ".git/steward-event"
+        regular(event, single=True)
+        event.touch()

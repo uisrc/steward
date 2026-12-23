@@ -20,7 +20,9 @@ are recorded in the simulated job so a test launcher can deliver events.
 """
 
 import hashlib
+import json
 import os
+import subprocess
 import sys
 from importlib.resources import files
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -28,7 +30,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from .checkpoint import original_root
 from .files import Error, absolute, directory, regular, vacant
 from .marker import settings
-from .schedule import initialize, load, save
+from .schedule import initialize, load, save, tick
 
 
 def job_for(scope, args):
@@ -76,6 +78,23 @@ def snapshot(path):
             for file in folder.iterdir():
                 if file.name.endswith((".py", ".html", ".md")):
                     archive.writestr(prefix + file.name, file.read_bytes())
+
+
+def publish(job, command):
+    if job["python"] != sys.executable:
+        raise Error("Run the job with its original interpreter or reinstall")
+    code = """import sys, json
+sys.path.insert(0, sys.argv[1])
+from steward.files import Error
+from steward.schedule import publish
+try:
+    publish(json.load(sys.stdin))
+except (Error, OSError) as error:
+    sys.exit(str(error))
+"""
+    args = [sys.executable, "-I", "-S", "-c", code, str(command)]
+    if subprocess.run(args, input=json.dumps(job).encode()).returncode:
+        raise Error(f"{command}: publication failed, retry on the next tick")
 
 
 def manage(scope, args):
@@ -139,3 +158,5 @@ def manage(scope, args):
         state.unlink(missing_ok=True)
         command.unlink()
         print("Removed simulated job. Retained any log.")
+    elif action == "tick":
+        tick(state, job, lambda: publish(job, command))

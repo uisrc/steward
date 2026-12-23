@@ -792,9 +792,10 @@ Preview flags never publish.
 **This checkout simulates the macOS job.**
 `macos preview [ROOT]` reports the proposed schedule, interpreter and
 repositories without writing.
-For `install`, `status`, `hooks` and `uninstall`, set
+For `install`, `status`, `hooks`, `uninstall` and `tick`, set
 `STEWARD_SIMULATION` to a private test directory outside the
 workspace.
+`tick` simulates a poll and can publish to the test workspace.
 The simulation never registers a login service or edits a Git hook.
 
 The optional scheduling contract below describes the job being
@@ -807,6 +808,16 @@ paths and branches outside the workspace.
 A post-commit hook would signal only the original checkout's
 publication branch by touching `.git/steward-event`.
 Custom hooks must survive installation and removal.
+
+Poll timestamps every 15 seconds without invoking Git while idle.
+The first observed change sets a workspace deadline, normally 60
+seconds later.
+Subsequent changes join that batch.
+A due daily pass takes precedence, including catch-up after sleep or
+logout.
+Sample signals before reading Git and acknowledge exactly that sample
+only after both views succeed.
+Retry failures.
 
 `macos status` reports job and log locations.
 `macos hooks` refreshes child enrollment.
@@ -960,6 +971,11 @@ Uses: @solver
   A committed hidden lab root succeeds with zero rows.
   Repeat a valid build and check that unchanged files retain their
   modification times.
+- Change a marker on an independent child without staging it.
+  Run a manual build and a simulated scheduled pass.
+  Neither includes that edit.
+  Deliver a second commit during publication and verify that a later
+  pass still sees the event.
 
 ### D. Extension checks
 
@@ -974,6 +990,9 @@ Uses: @solver
   location. Verify exact child pins, including a nested child. Change
   the working lock or dirty an existing child. Refuse restoration
   without changing that child.
+- Simulate a missing publication ref during a scheduled pass. Preserve
+  prior outputs and the acknowledgment state. Repair the ref and verify
+  a successful retry. Never register a real service for this test.
 
 ### E. Changes of ownership and layout
 
