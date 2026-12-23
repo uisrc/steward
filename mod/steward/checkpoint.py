@@ -19,6 +19,7 @@ import json
 import re
 
 from .files import Error, regular, replace
+from .history import git
 from .marker import name
 from .work import clean
 
@@ -85,3 +86,19 @@ def lock(scope):
     if old != raw:
         replace({path: raw})
     print(path, "pins", len(pins), "independent repositories")
+
+
+def committed_lock(scope):
+    """Read the root and the lock from exactly the same HEAD."""
+    original_root(scope)
+    tree = scope.history.tree(scope.path, "HEAD", head=True)
+    path = scope.path / LOCK
+    if not tree.modes.get(path, b"").startswith(b"100"):
+        raise Error(f"{path}: commit a regular lock at HEAD")
+    raw = git(scope.path, "cat-file", "blob", tree.revision + ":" + LOCK)
+    if not regular(path, single=True) or path.read_bytes() != raw:
+        raise Error(f"{path}: restore the lock from HEAD")
+    pins = decode(raw, path)
+    clean(scope.path, tree.revision)
+    scope.require_active(scope.enrollment.paths(scope.path, tree))
+    return tree, pins

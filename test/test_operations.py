@@ -112,3 +112,43 @@ class Checkpoints(Case):
         shutil.rmtree(draft)
         self.solver.rename(self.base / "saved")
         self.cli("lock", code=1)
+
+    def tag(self):
+        self.core()
+        self.repo(self.solver, "paper")
+        nested = self.solver / "numerics"
+        self.repo(nested)
+        write(nested / MARKER, 'id="numerics"')
+        self.n = self.commit(nested)
+        write(self.solver / MARKER, f'''id="solver"
+[children.numerics]
+git="{nested}"
+branch="main"
+''')
+        write(self.solver / ".gitignore", "/numerics/\n")
+        self.s = self.commit(self.solver)
+        write(self.lab / MARKER, LAB + f'''
+[children.solver]
+git="{self.solver}"
+branch="paper"
+''')
+        write(self.lab / ".gitignore", "/pro/solver/\n")
+        self.commit(self.lab)
+        self.cli("lock")
+        self.commit(self.lab)
+        self.git(self.lab, "tag", "baseline")
+        write(self.lab / MARKER, LAB)
+        self.commit(self.lab)
+        write(self.solver / MARKER, 'id="future"')
+        self.commit(self.solver)
+        target = self.base / "restored"
+        self.git(self.base, "clone", "--quiet", self.lab, target)
+        self.git(target, "switch", "--detach", "baseline")
+        return target
+
+    def test_tag_restoration(self):
+        target = self.tag()
+        solver = target / "pro/solver"
+        first = self.cli("sync", "--locked", cwd=target)
+        self.assertIn(self.s, first)
+        self.assertFalse(solver.exists())

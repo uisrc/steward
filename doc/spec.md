@@ -749,6 +749,13 @@ The old lock may describe obsolete paths or pins.
 Validate those against history only for locked restoration.
 A new lock always describes the current published tree.
 
+`sync [NAME ...] [--locked]` selects immediate child
+directory names and their descendants, or all if omitted.
+Run from the original.
+Preview missing repositories, destinations, sources and branch or
+pin.
+Use only approved absolute local paths, HTTPS or Git SSH sources.
+
 ## 6. Compatibility and open acceptance cases
 
 Each case gives a required result for an independent implementation.

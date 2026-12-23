@@ -71,6 +71,9 @@ def parse(argv):
     mode.add_argument("--remove", metavar="TASK")
     mode.add_argument("task", nargs="?")
     commands.add_parser("lock", help="pin independent child revisions")
+    sync = commands.add_parser("sync", help="restore missing checkouts")
+    sync.add_argument("names", nargs="*")
+    sync.add_argument("--locked", action="store_true")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
     show = commands.add_parser("show", help="print one committed summary")
@@ -125,6 +128,9 @@ def run(args):
     if cmd == "lock":
         from .checkpoint import lock
         return lock(scope)
+    if cmd == "sync":
+        from .sync import sync
+        return sync(scope, args)
     if cmd == "config":
         return scope.describe(args.show_origin)
     rows, profile = review.public(scope.publication(), scope.path)
