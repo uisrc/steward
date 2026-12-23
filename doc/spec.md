@@ -445,7 +445,7 @@ preferences as the core.
 
 ### Ownership of a destination
 
-Before `add` or `work` writes, establish which project and
+Before `add`, `sync` or `work` writes, establish which project and
 Git checkout own the destination.
 Check each existing component, including an unmarked child
 container.
@@ -469,6 +469,7 @@ Recheck before placing a staged copy.
 On refusal leave existing files, views, sources, Git exclusions,
 index, refs and worktree registrations intact.
 Remove only staging created by this invocation.
+See the batch rule for `sync` below.
 
 ### Collaboration
 
@@ -537,7 +538,7 @@ This check protects paths without expanding the scope of a view.
 
 Reject intake into any reserved slot, even for a matching ID or URL.
 Check again if a clone changes the proposed ID.
-Restore an absent member with an owner-provided checkout.
+Restore an absent member with `sync` or an owner-provided checkout.
 Attaching a handoff to an existing project remains allowed.
 
 - An existing local path takes precedence. Accept Markdown, an ordinary
@@ -749,12 +750,39 @@ The old lock may describe obsolete paths or pins.
 Validate those against history only for locked restoration.
 A new lock always describes the current published tree.
 
-`sync [NAME ...] [--locked]` selects immediate child
+`sync [NAME ...] [--locked] [--apply]` selects immediate child
 directory names and their descendants, or all if omitted.
 Run from the original.
 Preview missing repositories, destinations, sources and branch or
 pin.
 Use only approved absolute local paths, HTTPS or Git SSH sources.
+`--apply` clones into new temporary directories, validates the
+intended revision and marker, then renames them.
+Never overwrite existing work.
+Report missing URLs, recursive sources and conflicting destinations.
+Stop and preview any newly discovered sources before a further
+apply.
+
+For both modes check the checkout owning every shared ancestor and
+container on the selected routes.
+A nested Git root in a shared path blocks the batch even if its
+marker is byte-identical to the tracked one and its working tree is
+clean.
+Only a declared independent child can change the owning repository.
+An absent destination beneath an unexpected checkout is still a
+conflict.
+
+Unlocked sync fills gaps using committed publication membership.
+Locked sync uses a clean root HEAD, including a detached tag, and
+reads both membership and the lock from **that commit**.
+Validate child membership at each pinned revision.
+Reject a different working lock, missing or extra pins in the
+selected tree, dirty or mismatched existing children and unavailable
+objects.
+Check all knowable conflicts before cloning.
+If later discovery fails, list any additions already made.
+Never report complete restoration while selected descendants remain
+pending.
 
 ## 6. Compatibility and open acceptance cases
 
@@ -907,6 +935,10 @@ Uses: @solver
 - Discover an external detached worktree in a directory containing
   spaces. Verify one portfolio entry per ID, unchanged original files
   and index, and refusal to remove the external checkout.
+- Tag a checkpoint, advance `main` and restore the tag into a fresh
+  location. Verify exact child pins, including a nested child. Change
+  the working lock or dirty an existing child. Refuse restoration
+  without changing that child.
 
 ### E. Changes of ownership and layout
 
@@ -972,6 +1004,12 @@ For commands with a preview, try both forms separately.
   A free sibling remains usable.
   Repeat with `Dish` reserved and `dish` requested, using the
   filesystem's actual name comparison.
+- **Operations.**
+  A shared project declares a missing independent child.
+  Put another repository at the shared project's location.
+  Refuse restoration through it, including with a valid lock.
+  Repeat at a named container.
+  Restore successfully on an ordinary shared path.
 - **Operations.**
   Try `work task` with `!/work/` and `!/work/**` in the owner's
   `.gitignore`.

@@ -73,6 +73,59 @@ class Boundaries(Case):
         self.assertFalse((self.lab / "pro/new").exists())
         self.assertFalse(list(self.lab.glob(".steward-*")))
 
+    def test_sync_checks_all_routes_before_first_clone(self):
+        self.core()
+        first = self.source("early")
+        later = self.source("late")
+        write(self.lab / MARKER, LAB + f'[children.early]\ngit="{first}"')
+        write(self.flow / MARKER, f'id="flow"\n[children.late]\ngit="{later}"')
+        self.commit(self.lab)
+        # Mount a linked checkout with identical marker bytes over a shared child.
+        other = self.flow.rename(self.base / "other")
+        self.repo(other)
+        self.commit(other)
+        self.git(other, "worktree", "add", "--detach", self.flow)
+        for flags in ([], ["--apply"]):
+            self.cli("sync", *flags, code=1)
+            self.assertIn(str(self.flow), self.err)
+        self.assertFalse((self.flow / "late").exists())
+        self.assertFalse((self.lab / "pro/early").exists())
+        self.cli("sync", "early", "--apply")
+        self.assertTrue((self.lab / "pro/early" / MARKER).exists())
+
+    def test_unmarked_container(self):
+        self.core()
+        source = self.source("solver")
+        write(self.lab / MARKER, LAB + f'[children.solver]\ngit="{source}"')
+        self.commit(self.lab)
+        self.repo(self.lab / "pro")
+        self.commit(self.lab / "pro")
+        for cmd in (("sync",), ("add", "draft")):
+            for flags in ([], ["--apply"]):
+                self.cli(*cmd, *flags, code=1)
+                self.assertIn(str(self.lab / "pro"), self.err)
+        self.assertFalse(self.solver.exists())
+        self.assertFalse((self.lab / "pro/draft").exists())
+
+    def test_restore_rechecks_destination(self):
+        self.core()
+        source = self.source("solver")
+        write(self.lab / MARKER, LAB + f'[children.solver]\ngit="{source}"')
+        self.commit(self.lab)
+        self.use_package()
+        from steward import cli
+        from steward.sources import clone
+
+        def change_owner(*args):
+            clone(*args)
+            self.repo(self.lab / "pro")
+
+        with patch("steward.sync.clone", change_owner):
+            code = cli.main(["--root", str(self.lab), "sync", "--apply"])
+        self.assertEqual(code, 1)
+        self.assertFalse(self.solver.exists())
+        self.assertFalse(list(self.lab.glob(".sync-*")))
+
     def test_work_rollback(self):
         self.core()
         write(self.lab / ".gitignore", "!/work/\n!/work/**\n")

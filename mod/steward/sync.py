@@ -15,8 +15,10 @@
 
 """Plan one approved batch of missing repositories from recorded membership."""
 
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from .ancestry import independent
 from .checkpoint import committed_lock
@@ -24,7 +26,7 @@ from .files import Error, absolute, directory, regular, vacant
 from .history import git
 from .marker import MARKER, name
 from .ownership import check_owner, folded, same_slot
-from .sources import remote
+from .sources import clone, remote
 from .work import clean
 
 
@@ -147,6 +149,26 @@ class Plan:
             selected = [target / s for s in self.names]
             self.check_pins(selected)
 
+    def restore(self, job):
+        """Validate the newly visible membership before exposing the copy."""
+        job.check()
+        with TemporaryDirectory(dir=self.scope.path, prefix=".sync-") as tmp:
+            path = Path(tmp) / "checkout"
+            clone(job.source, path, job.branch, job.pin)
+            if job.pin:
+                tree = self.scope.history.tree(path, job.pin, pin=True)
+                clean(path, job.pin)
+            else:
+                tree = independent(path, job.branch, self.scope.history)
+            seen = job.ancestors | {job.source.rstrip("/"), str(job.dest)}
+            self.missing.remove(job)
+            self.walk(path, job.dest, tree, job.branch, seen)
+            self.check_pins([job.dest])
+            job.check()
+            job.dest.parent.mkdir(parents=True, exist_ok=True)
+            path.rename(job.dest)
+
+
 def describe(jobs):
     for job in jobs:
         print("Missing", job.dest, "from", job.source,
@@ -172,3 +194,18 @@ def sync(scope, args):
         print("All selected repositories are present.")
         return
     describe(plan.missing)
+    if not args.apply:
+        return
+    added = []
+    try:
+        for job in plan.missing.copy():
+            plan.restore(job)
+            added.append(job.dest)
+            print("Added", job.dest)
+    except (Error, OSError):
+        for dest in added:
+            print("Already added", dest, file=sys.stderr)
+        raise
+    if plan.missing:
+        print("Pending new sources. Review before another --apply.")
+        describe(plan.missing)

@@ -1,4 +1,4 @@
-# Working with Steward
+# Three ways to use Steward
 
 ## Picking up a calculation
 
@@ -85,3 +85,68 @@ The review limit counts decisions, so a limit of two can still cover
 many runs.
 Check the complete HTML file before sharing it, since filtering leaves
 the other records in the file.
+
+## Sharing a solver between projects
+
+Our flux calculation may use a solver that also appears in several
+other papers. The solver authors can release their code on their
+own schedule. We still need to know which revision we used in a
+particular comparison.
+
+For this example we start in a lab workspace with
+`children_path = "pro"`.
+The lab tracks `pro/flow/` in its own Git repository and keeps a
+separate checkout in `pro/solver/`.
+In the marker for `flow` we identify the solver by its project ID.
+
+```toml
+[relations]
+uses = ["solver"]
+```
+
+If the solver has its own Git repository, the lab records where to
+find it and which branch to read.
+For example, the **lab** marker might contain
+
+```toml
+[children.solver]
+branch = "paper"
+git = "/path/to/solver"
+```
+
+Replace the example path with the absolute path or approved URL of a
+repository from which we can retrieve the solver.
+We can omit `git` if we will supply the checkout ourselves.
+The lab ignores `/pro/solver/` in its own Git repository.
+
+Suppose all three markers are committed and both repositories are
+clean and on their publication revisions.
+From the original lab root we can inspect the solver, check which
+branch supplied the result and record that revision.
+
+```sh
+steward show solver
+steward --root pro/solver config --show-origin
+steward lock
+```
+
+The solver revision should be the tip of `paper`.
+For the paper we review and commit `steward.lock` in the lab and tag
+that commit.
+The lock records revisions, so we still need to preserve the Git
+histories and data separately.
+
+From a fresh checkout of that tag, we can see which repositories are
+missing and where they will come from.
+
+```sh
+steward sync --locked
+```
+
+A missing checkout with no committed source stops the preview.
+Once we have checked the sources and destinations we can retrieve the
+missing revisions, even if `paper` has since advanced.
+
+```sh
+steward sync --locked --apply
+```

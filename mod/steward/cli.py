@@ -74,6 +74,7 @@ def parse(argv):
     sync = commands.add_parser("sync", help="restore missing checkouts")
     sync.add_argument("names", nargs="*")
     sync.add_argument("--locked", action="store_true")
+    sync.add_argument("--apply", action="store_true")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
     show = commands.add_parser("show", help="print one committed summary")

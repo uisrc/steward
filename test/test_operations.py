@@ -149,6 +149,35 @@ branch="paper"
     def test_tag_restoration(self):
         target = self.tag()
         solver = target / "pro/solver"
+        nested = solver / "numerics"
         first = self.cli("sync", "--locked", cwd=target)
         self.assertIn(self.s, first)
         self.assertFalse(solver.exists())
+        out = self.cli("sync", "--locked", "--apply", cwd=target)
+        self.assertIn("Pending", out)
+        self.assertIn(self.n, out)
+        self.assertFalse(nested.exists())
+        self.assertEqual(self.git(solver, "rev-parse", "HEAD"), self.s)
+        self.cli("sync", "--locked", "--apply", cwd=target)
+        self.assertEqual(self.git(nested, "rev-parse", "HEAD"), self.n)
+        lock = target / "steward.lock"
+        raw = lock.read_bytes()
+        write(lock, "{}")
+        self.cli("sync", "--locked", "--apply", cwd=target, code=1)
+        lock.write_bytes(raw)
+        write(nested / "dirty", "keep")
+        self.cli("sync", "--locked", "--apply", cwd=target, code=1)
+        self.assertEqual((nested / "dirty").read_text(), "keep")
+
+    def test_unlocked(self):
+        self.portfolio()
+        source = self.base / "reference solver"
+        self.solver.rename(source)
+        lab = self.lab / MARKER
+        entry = f'[children.solver]\ngit="{source}"'
+        write(lab, lab.read_text().replace('[children.solver]', entry))
+        self.commit(self.lab)
+        self.cli("sync", "invalid", code=1)
+        self.cli("sync", "solver", "--apply")
+        self.assertEqual(self.git(self.solver, "rev-parse", "HEAD"), self.s)
+        self.assertIn(self.s, self.cli("show", "solver"))

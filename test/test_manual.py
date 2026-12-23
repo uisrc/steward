@@ -15,6 +15,7 @@
 
 """Run the examples readers see, using local repositories and a test identity."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -98,8 +99,8 @@ class Manual(Case):
         self.assertIn(original, self.cli("show", "flow", cwd=flow))
 
     def test_resume_and_compare(self):
-        resume, review, start, compare = examples("use", "sh")
-        result, = examples("use", "toml")
+        resume, review, start, compare, _, _, _ = examples("use", "sh")
+        result, _, _ = examples("use", "toml")
         question, = examples("quickstart", "toml")
         prompt, = examples("design", "md")
         self.repo(self.flow)
@@ -136,6 +137,38 @@ class Manual(Case):
             self.assertEqual((self.flow / name / "PROMPT.md").read_text(), prompt)
         for private in ("Private report", "Exclude the coarse grid"):
             self.assertNotIn(private, report + page)
+
+    def test_share_solver(self):
+        *_, lock, preview, restore = examples("use", "sh")
+        _, relations, child = examples("use", "toml")
+        self.repo(self.lab)
+        self.repo(self.solver, "paper")
+        write(self.solver / MARKER, 'id = "solver"\n')
+        pin = self.commit(self.solver)
+        child = child.replace("/path/to/solver", str(self.solver))
+        write(self.lab / MARKER, 'id = "lab"\nchildren_path = "pro"\n' + child)
+        write(self.lab / ".gitignore", "/pro/solver/\n")
+        write(self.flow / MARKER, 'id = "flow"\n' + relations)
+        self.commit(self.lab)
+        self.assertIn("Uses: @solver", self.cli("show", "flow"))
+        out = self.shell(self.lab, lock)
+        self.assertIn(pin, out)
+        self.assertIn("paper", out)
+        pins = json.loads((self.lab / "steward.lock").read_text())["revisions"]
+        self.assertEqual(pins, {"pro/solver": pin})
+        self.commit(self.lab)
+        self.git(self.lab, "tag", "article")
+
+        write(self.solver / MARKER, 'id = "solver"\nstatus = "active"\n')
+        self.assertNotEqual(self.commit(self.solver), pin)
+        copy = self.base / "copy"
+        self.git(self.base, "clone", "-q", "-b", "article", self.lab, copy)
+        dest = copy / "pro/solver"
+        self.assertIn(pin, self.shell(copy, preview))
+        self.assertFalse(dest.exists())
+        self.shell(copy, restore)
+        self.assertEqual(self.git(dest, "rev-parse", "HEAD"), pin)
+        self.assertEqual(self.git(copy, "status", "--porcelain"), "")
 
     def test_marker_and_handoff(self):
         minimum, _, _, _ = examples("spec", "toml")
