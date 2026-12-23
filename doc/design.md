@@ -471,3 +471,15 @@ external data.
 site paths private.
 The investigator or site handles transfers, integrity checks, purge
 monitoring and computing jobs.
+
+**Scheduled updates.** A site can run `steward --root PATH build`
+directly.
+For batched updates, a hook need only signal a change.
+A separate job samples the signals and checks the daily and batch
+deadlines.
+After a successful publication it saves the original sample for each
+repository, records the time and clears the pending deadline.
+An event arriving during publication is therefore still visible on the
+next pass.
+A failure leaves the batch pending.
+The daily pass covers missed events, fast-forward pulls and sleep.
