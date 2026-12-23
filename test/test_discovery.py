@@ -149,3 +149,21 @@ class Discovery(Case):
         write(self.flow / MARKER, 'id="flow"\npublish=false')
         self.commit(self.lab)
         self.assertEqual(self.ids("list", "--all"), ["lab"])
+
+    def test_review(self):
+        self.portfolio()
+        review = self.cli("review", "flow")
+        self.assertIn("up to 2", review)
+        self.assertIn(self.r, review)
+        self.assertIn("Uses: @solver", review)
+        self.assertNotIn(self.s, review)
+        self.cli("review", "flow", "--all", code=2)
+
+    def test_markdown(self):
+        self.core()
+        write(self.a / MARKER, 'id="a"\ntitle="<star> *sky*"')
+        self.commit(self.lab)
+        output = self.cli()
+        self.assertIn("[a](index.html#a)", output)
+        self.assertIn(r"&lt;star&gt; \*sky\*", output)
+        self.assertFalse((self.lab / "README.md").exists())

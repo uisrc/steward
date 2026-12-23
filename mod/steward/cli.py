@@ -22,7 +22,7 @@ from . import intake, review
 from .core import Scope
 from .files import Error
 
-PREVIEWS = ("status", "show", "list")
+PREVIEWS = ("status", "show", "list", "review")
 
 
 class Parser(argparse.ArgumentParser):
@@ -32,12 +32,13 @@ class Parser(argparse.ArgumentParser):
 
 def parse(argv):
     parser = Parser(prog="steward",
-                    description="Review local projects and committed results.")
+                    description="Review local projects and committed results. "
+                    "Omit the command for a Markdown overview.")
     parser.add_argument("--root", metavar="PATH")
     previews = parser.add_mutually_exclusive_group()
     previews.add_argument("--head", action="store_true")
     previews.add_argument("--branch", metavar="NAME")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
     init = commands.add_parser("init", help="create one project marker")
     init.add_argument("path", nargs="?", default=".")
     init.add_argument("--id")
@@ -55,9 +56,12 @@ def parse(argv):
     cfg.add_argument("--show-origin", action="store_true")
     show = commands.add_parser("show", help="print one committed summary")
     show.add_argument("id")
-    for name, help_text in (("list", "list projects in traversal order"),):
+    for name, help_text in (("list", "list projects in traversal order"),
+                            ("review", "prepare a decision request")):
         sub = commands.add_parser(name, help=help_text)
         filters = sub.add_mutually_exclusive_group()
+        if name == "review":
+            filters.add_argument("id", nargs="?")
         for key in ("all", "active", "archive"):
             filters.add_argument("--" + key, action="store_const",
                                  dest="group", const=key)
@@ -84,6 +88,7 @@ def run(args):
     if cmd == "config":
         return scope.describe(args.show_origin)
     rows, profile = review.public(scope.publication(), scope.path)
+    instruction = review.prompt(scope.settings["review_limit"])
     if cmd == "list":
         for row in review.select(rows, args.group):
             print(row["date"] or "undated", row["status"], row["id"],
@@ -92,6 +97,11 @@ def run(args):
         if profile:
             rows.append(profile)
         print(review.select(rows, ident=args.id)[0]["body"])
+    elif cmd == "review":
+        print(review.review(review.select(rows, args.group, args.id),
+                            instruction))
+    else:
+        print(review.markdown(rows), end="")
 
 
 def main(argv=None):
