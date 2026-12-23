@@ -196,3 +196,19 @@ class Discovery(Case):
         self.repo(container)
         with self.assertRaisesRegex(Error, "Git boundary"):
             reserved(scope, container, self.lab)
+
+    def test_temporary_exclusion(self):
+        self.use_package()
+        from steward.work import exclusion
+
+        self.core()
+        rules = self.lab / ".git/info/exclude"
+        write(rules, "personal")
+        area = self.lab / "work"
+        dest = area / "lab/try"
+        with self.assertRaisesRegex(RuntimeError, "cancel"):
+            with exclusion(self.lab, area, dest):
+                self.assertEqual(self.git(self.lab, "check-ignore", "work/lab/try/"),
+                                 "work/lab/try/")
+                raise RuntimeError("cancel")
+        self.assertEqual(rules.read_text(), "personal")

@@ -449,6 +449,14 @@ there.
 
 ### Operations
 
+**Managed worktrees.** An empty `work/` might be tomorrow's child
+container.
+Check both layouts before adding an exclusion, then use
+`git check-ignore` in the owner to verify the actual target.
+A negation in `.gitignore` can override `.git/info/exclude`.
+Test provisional rules before creating refs and undo them on failure.
+Removal needs both Git's registration and the private task marker.
+
 **Recovery.** The tagged root commit supplies both membership and the
 lock, even after the publication branch advances.
 Read each independent child's declarations at its pinned revision.

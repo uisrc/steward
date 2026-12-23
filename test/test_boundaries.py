@@ -73,6 +73,23 @@ class Boundaries(Case):
         self.assertFalse((self.lab / "pro/new").exists())
         self.assertFalse(list(self.lab.glob(".steward-*")))
 
+    def test_work_rollback(self):
+        self.core()
+        write(self.lab / ".gitignore", "!/work/\n!/work/**\n")
+        self.commit(self.lab)
+        path = self.lab / ".git/info/exclude"
+        refs = self.git(self.lab, "show-ref")
+        for saved in (None, b"# user's rule without newline"):
+            if saved is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(saved)
+            self.cli("work", "try", code=1)
+            self.assertIn("ignore", self.err)
+            self.assertEqual(path.read_bytes() if path.exists() else None, saved)
+            self.assertEqual(self.git(self.lab, "show-ref"), refs)
+            self.assertFalse((self.lab / "work").exists())
+
     def test_unrelated_outer_branch(self):
         self.repo(self.lab, branch="misc")
         write(self.lab / "notes", "Unrelated repository")
@@ -127,6 +144,15 @@ class Boundaries(Case):
             self.cli("add", note, "--to", "flow", *flags, code=1)
             self.assertIn(str(self.flow), self.err)
         self.assertFalse((self.flow / "research").exists())
+
+    def test_remove_after_work_area_changes_owner(self):
+        self.core()
+        self.cli("work", "review")
+        area = self.lab / "work"
+        self.repo(area)
+        self.cli("work", "--remove", "review", code=1)
+        self.assertTrue((area / "lab/review/.git").is_file())
+        self.assertIn("review", self.cli("work", "--list"))
 
     def test_explicit_alias_cannot_hide_committed_parent(self):
         self.core()

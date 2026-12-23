@@ -68,6 +68,8 @@ def parse(argv):
     work = commands.add_parser("work", help="inspect Git worktrees")
     mode = work.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true")
+    mode.add_argument("--remove", metavar="TASK")
+    mode.add_argument("task", nargs="?")
     commands.add_parser("lock", help="pin independent child revisions")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
@@ -117,6 +119,9 @@ def run(args):
         if args.list:
             scope.require_active(scope.paths)
             return list_worktrees(scope.repo)
+        from .work import manage
+        task = args.remove if args.remove is not None else args.task
+        return manage(scope, task, remove=args.remove is not None)
     if cmd == "lock":
         from .checkpoint import lock
         return lock(scope)

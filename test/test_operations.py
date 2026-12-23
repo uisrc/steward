@@ -16,7 +16,63 @@
 import json
 import shutil
 
-from fixture import Case, MARKER, write
+from fixture import Case, LAB, MARKER, write
+
+
+class Work(Case):
+    def test_managed_work(self):
+        self.core()
+        out = self.cli("work", "compare", cwd=self.flow)
+        target = self.lab / "work/flow/compare"
+        self.assertIn(self.r, out)
+        self.assertIn(str(target / "pro/flow"), out)
+        self.assertEqual(self.git(target, "branch", "--show-current"),
+                         "work/flow/compare")
+        self.assertEqual(self.git(self.lab, "status", "--porcelain"), "")
+        self.assertIn("flow", self.cli("list", cwd=target / "pro/flow",
+                                       active=self.lab))
+        write(target / ".hidden", "untracked")
+        self.cli("work", "--remove", "compare", cwd=self.flow, code=1)
+        (target / ".hidden").unlink()
+        self.cli("work", "--remove", "compare", cwd=self.flow)
+        self.assertFalse(target.exists())
+        self.assertIn("work/flow/compare", self.git(self.lab, "branch"))
+
+    def test_reserved_work(self):
+        self.core()
+        for marker in ('id="lab"\nchildren_path="work"\n',
+                       'id="lab"\n[children.work]\n'):
+            write(self.lab / MARKER, marker)
+            for recorded in (False, True):
+                if recorded:
+                    self.commit(self.lab)
+                    write(self.lab / MARKER, LAB)
+                exclude = self.lab / ".git/info/exclude"
+                before = exclude.read_bytes()
+                refs = self.git(self.lab, "show-ref")
+                index = (self.lab / ".git/index").read_bytes()
+                self.cli("work", "compare", code=1)
+                self.assertEqual(before, exclude.read_bytes())
+                self.assertEqual(refs, self.git(self.lab, "show-ref"))
+                self.assertEqual(index, (self.lab / ".git/index").read_bytes())
+                self.assertFalse((self.lab / "work").exists())
+            self.commit(self.lab)
+
+    def test_external_is_not_owned(self):
+        self.core()
+        target = self.lab / "work/lab/ext"
+        self.git(self.lab, "worktree", "add", "-b", "work/lab/ext", target)
+        self.cli("work", "--remove", "ext", code=1)
+        self.assertTrue((target / MARKER).exists())
+
+    def test_unpublished_commits(self):
+        self.core()
+        self.cli("work", "paper")
+        worker = self.lab / "work/lab/paper"
+        write(worker / "notes", "notes")
+        self.commit(worker)
+        self.cli("work", "--remove", "paper", code=1)
+        self.assertTrue((worker / "notes").exists())
 
 
 class Checkpoints(Case):

@@ -445,7 +445,7 @@ preferences as the core.
 
 ### Ownership of a destination
 
-Before `add` writes, establish which project and
+Before `add` or `work` writes, establish which project and
 Git checkout own the destination.
 Check each existing component, including an unmarked child
 container.
@@ -690,6 +690,36 @@ Follow the evidence paths when
 
 ### Operations
 
+**Steward-managed checkouts.** From the original, `work TASK`
+requires a committed project and an ID-shaped task.
+Branch from the publication commit as `work/ID/TASK`.
+Use the same relative path under the workspace for the checkout.
+Reserve an ignored `work/` area without taking over unrelated files.
+Before creating anything, check the workspace's working and normal
+committed layouts.
+Refuse if `work/` is a child container, a marked project or a
+declared checkout, even if absent.
+In a flat layout an unused `work/` name is available.
+
+Verify that Git in the owning repository actually ignores the
+proposed checkout before creating a branch or registering a
+worktree.
+A local exclusion can lose to a higher-priority rule.
+Never edit an existing user ignore file to force success.
+If the checkout cannot be kept out of the owner's status, refuse and
+restore any provisional exclusions or directories.
+On success check out the entire repository and print the branch,
+starting revision and directory to open for the selected project.
+Store the branch name in `steward-task` in the private Git directory
+of the new worktree.
+
+`work --remove TASK` from the original requires the matching
+registration, ownership marker, expected path and branch, no dirty,
+hidden, untracked or ignored work and no commits outside the
+publication history.
+Refuse any uncertainty.
+Keep the branch.
+
 **Checkpoints.** `lock` requires a clean original repository root on
 its publication revision and all declared independent descendants
 clean at their publication revisions.
@@ -867,6 +897,9 @@ Uses: @solver
   Preview writes nothing.
   Apply preserves the date, status and original bytes.
   The tail never enters a summary. Attaching again refuses overwrite.
+- Discover an external detached worktree in a directory containing
+  spaces. Verify one portfolio entry per ID, unchanged original files
+  and index, and refusal to remove the external checkout.
 
 ### E. Changes of ownership and layout
 
@@ -897,6 +930,12 @@ failure.
   Commit the move in the parent.
   The old slot now selects `trial` directly and disappears from the
   parent's publication.
+- **Operations.**
+  Try `lock` with an unrecognized file, then separately with a valid
+  old lock after a child advances.
+  Preserve the first and refresh the second.
+  Try `work TASK` where `work` is a child container or a declared flat
+  child. Both refuse without changing Git metadata.
 
 ### F. Boundaries and competing claims
 
@@ -926,3 +965,9 @@ For commands with a preview, try both forms separately.
   A free sibling remains usable.
   Repeat with `Dish` reserved and `dish` requested, using the
   filesystem's actual name comparison.
+- **Operations.**
+  Try `work task` with `!/work/` and `!/work/**` in the owner's
+  `.gitignore`.
+  Require an effectively ignored checkout or a clean refusal.
+  With no competing rule, require success and verify the original
+  checkout stays clean.
