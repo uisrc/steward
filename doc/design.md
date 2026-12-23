@@ -131,6 +131,21 @@ An installer writing there would overwrite the source launcher.
 Keep the environment inside a subdirectory or outside that repository.
 The root of the parent workspace is one such location.
 
+### Which revision did we use?
+
+Two collaborators can read the same result with different versions of
+Steward. Likewise, running the same copy of Steward in two directories
+can give us different revisions of the solver.
+For this reason, `--version` looks beside the software and `show`
+looks in the selected project.
+
+A source launcher or an editable installation follows the software
+checkout. A wheel keeps the version recorded when we built it, even
+after the checkout advances. A source distribution carries the same
+information in `PKG-INFO`, so we can build it again without Git.
+The [release procedure](testing.md#releasing-steward) uses this
+distinction to check the files we distribute.
+
 ## From a marker to a review
 
 A request to review `flow` involves four operations.

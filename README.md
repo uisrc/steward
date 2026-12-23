@@ -12,5 +12,5 @@ choose to share.
 With Python 3.11 or later and Git, try `./bin/steward guide` from
 this checkout. See the [quick start](doc/quickstart.md) to create a
 project. If you are working on Steward itself, the
-[developer guide](doc/testing.md) connects the design and specification
-to the tests.
+[developer guide](doc/testing.md) explains how to test a change and
+prepare a release.

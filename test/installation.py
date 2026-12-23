@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -37,6 +38,45 @@ def copy_source(target):
 
 
 class Build(Workspace):
+    def test_release(self):
+        copy_source(self.root)
+        self.git("init", "-q", "--template=", "-b", "main")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Software")
+        self.git("tag", "-a", "v1.2.3", "-m", "Release")
+        dist = self.base / "dist"
+        build = ("from setuptools.build_meta import build_wheel, build_sdist; "
+                 "build_wheel('../dist'); build_sdist('../dist')")
+        self.command(sys.executable, "-B", "-c", build, env=os.environ)
+        wheel, = dist.glob("*.whl")
+        with tarfile.open(dist / "steward-1.2.3.tar.gz") as pkg:
+            info = pkg.extractfile("steward-1.2.3/PKG-INFO").read()
+            self.assertIn(b"Version: 1.2.3\n", info)
+            pkg.extractall(self.base, filter="data")
+
+        source = self.base / "steward-1.2.3"
+        rebuild = ("from setuptools.build_meta import build_wheel; "
+                   "build_wheel('../rebuilt')")
+        self.command(sys.executable, "-B", "-c", rebuild, cwd=source,
+                     env=dict(os.environ, PATH=str(self.base)))
+        rebuilt, = (self.base / "rebuilt").glob("*.whl")
+        self.assertEqual(rebuilt.name, wheel.name)
+        for path in (wheel, rebuilt):
+            with ZipFile(path) as pkg:
+                meta = pkg.read("steward-1.2.3.dist-info/METADATA")
+                self.assertIn(b"Version: 1.2.3\n", meta)
+
+        env = self.base / "env"
+        self.command(*PYTHON, "-m", "venv", env)
+        self.command(env / "bin/python", "-I", "-m", "pip", "install",
+                     "--no-index", "--no-deps", rebuilt)
+        self.assertEqual(self.command(env / "bin/steward", "--version"),
+                         "steward 1.2.3")
+        actual = self.command(sys.executable, "-I", "-S", "bin/steward",
+                              "--version")
+        self.assertEqual(actual, "steward 1.2.3")
+        self.assertEqual(self.git("diff", "--name-only"), "")
+
     def test_wheel_resources(self):
         copy_source(self.root)
         build = "from setuptools.build_meta import build_wheel; build_wheel('dist')"

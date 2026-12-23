@@ -64,6 +64,45 @@ unverified.
 | Refresh | With a simulated clock, signal two changes before the deadline and one during publication. The third must remain pending. Check daily catch-up after a long pause. |
 | Traversal | Run `pytest -s test/scale.py` for 100 children. Check all IDs in order and compare the median of three runs after one warmup on the same machine. |
 
+## Releasing Steward
+
+We choose the version when we release the software.
+For example, a release of `0.1.0` has the annotated Git tag `v0.1.0`.
+The next commit tells us how far we have gone since that release.
+We can decide later whether the next one will be `0.1.1` or `0.2.0`.
+
+| State of the software checkout | Version |
+| --- | --- |
+| At the release tag | `0.1.0` |
+| At the tag with local changes | `0.1.0+dirty` |
+| Three commits later | `0.1.0+3.8b7e2e20` |
+| Same commit with local changes | `0.1.0+3.8b7e2e20.dirty` |
+
+Git normally needs eight hexadecimal digits here.
+Use more when needed to distinguish commits or to preserve a leading
+zero in an otherwise numeric component.
+Staged and unstaged edits to tracked files count as local changes.
+Untracked files alone do not.
+Before the first reachable release tag, the version starts with
+`0+untagged.` followed by the commit ID.
+A plain copy with neither Git nor distribution metadata reports
+`0+unknown`.
+
+1. Run the tests and build the manual on the proposed commit.
+   Include Python 3.11, the oldest supported interpreter.
+   Check the history and tags in a complete checkout and confirm
+   that `git status --porcelain` is empty.
+2. Once the owner approves the release, create one annotated tag on
+   that commit, for example `git tag -a v0.1.0 -m "Steward 0.1.0"`.
+   There is no version file to edit or commit.
+3. Compare `git describe --tags --exact-match` with
+   `./bin/steward --version` and build the manual afresh.
+   Build and check the distributions below from this clean tag.
+   The command, Python package, manual, source archive and wheel
+   should all report the tag's number without the leading `v`.
+4. Review the artifacts before publishing the tag or distributing
+   the packages. Keep versions with a `+` suffix for local use.
+
 ## Check the distribution
 
 Use a disposable, clean checkout with setuptools and wheel available
@@ -126,6 +165,9 @@ The build test fails if setuptools warns that `steward.data` is missing
 from the package list.
 It also compares both guides and the dashboard in the wheel with the
 source files.
+The release test builds both distributions at a tag in a disposable
+repository, unpacks the source distribution and rebuilds the wheel
+without Git. Both wheels must report the tagged version.
 
 From the checkout used for the build, pass the absolute wheel path
 from the distribution check.
