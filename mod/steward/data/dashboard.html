@@ -1,0 +1,186 @@
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Steward · Research overview</title>
+<style>
+:root {color-scheme:light;--ink:#142e37;--sea:#006b60;--edge:#d7e0dd;
+  --mist:#edf5f2;--quiet:#526568;--paper:#fff}
+* {box-sizing:border-box}
+body {margin:0;color:var(--ink);background:#f5f7f5;font:16px/1.55 system-ui,sans-serif}
+header {background:var(--ink);color:white;padding:1rem 0}
+header div,main {width:min(95%,82rem);margin:auto}
+header div,.bar,nav,.tags {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+header b {font:600 1.55rem Georgia,serif;letter-spacing:.03em;margin-right:auto}
+header small {color:#b4dad1;letter-spacing:.12em;text-transform:uppercase}
+main {padding:2rem 0 4rem}
+h1,h2,h3,p {margin:0 0 .9rem}
+h1 {font:normal clamp(1.9rem,4vw,2.7rem) Georgia,serif}
+h2 {font:normal 1.5rem Georgia,serif}
+small,label,summary {color:var(--quiet);font-weight:500}
+input,button,select,a {color:inherit;font:inherit}
+input,button,select {background:white;border:1px solid var(--edge);border-radius:.4rem;
+  padding:.5rem .8rem;min-width:0}
+button,summary {cursor:pointer}
+button {color:var(--sea);font-weight:550}
+button:hover,a:hover {text-decoration:underline}
+button:disabled {opacity:.6;cursor:default}
+button[aria-pressed=true],#copy {background:var(--sea);color:white;border-color:var(--sea)}
+.bar {margin-bottom:1rem}
+#search {flex:1;min-width:min(17rem,100%)}
+nav {margin-bottom:1.2rem}
+nav button,.tags button {font-size:.88rem;padding:.32rem .66rem}
+section {background:var(--paper);border:1px solid var(--edge);border-radius:.65rem;
+  padding:1.2rem;min-width:0}
+.grid {display:grid;grid-template-columns: minmax(19rem,2fr) minmax(0,3fr);gap:1rem}
+#records {max-height:65vh;overflow:auto;margin:0 -.5rem}
+#records button {display:block;padding:.8rem;text-align:left;width:100%;border-color:transparent;
+  border-top-color:var(--edge);border-radius:0;color:var(--ink);overflow-wrap:anywhere}
+#records button[aria-current=true] {background:var(--mist);border-left:3px solid var(--sea)}
+#records small {font: .82rem ui-monospace,monospace;display:block;margin-bottom:.3rem}
+#records strong,.flag {color:#974300}
+a {color:var(--sea);overflow-wrap:anywhere}
+pre,textarea {white-space:pre-wrap;overflow-wrap:anywhere;font: .94rem/1.65 ui-monospace,monospace}
+pre {margin:1rem 0 1.4rem}
+details {margin-top:1.25rem;border-top:1px solid var(--edge);padding-top:1rem}
+textarea {width:100%;padding:.8rem;resize:vertical;background:#f9fbfa;
+  border:1px solid var(--edge);margin-bottom:.75rem}
+#note {color:var(--quiet)}
+@media(max-width:760px){.grid{display:block}#records{max-height:36vh}
+section+section{margin-top:1rem}main{padding-top:1rem}header small{display:none}}
+</style>
+</head>
+<body>
+<header><div><b>Steward</b><small>Local research record</small><span id="profile"></span></div></header>
+<main>
+<h1>Research overview</h1>
+<div class="bar">
+<input type="search" id="search" aria-label="Search records" placeholder="Search notes, project IDs or ancestors">
+<label for="sort">Sort by</label>
+<select id="sort"><option>Hierarchy</option><option>Date</option><option>Name</option><option>State</option></select>
+</div>
+<nav aria-label="Filter by state" id="states"></nav>
+<div class="grid">
+<section><h2 id="count" aria-live="polite"></h2><div id="records"></div></section>
+<section>
+<h2>Record</h2>
+<div id="detail"></div>
+<details id="drawer">
+<summary id="caption">Preview review</summary>
+<p><small>Only the displayed projects enter the review. The HTML file retains all embedded records. Check public prose before sharing.</small></p>
+<textarea readonly id="preview" aria-label="Review text" rows="12"></textarea>
+<button id="copy">Copy review</button> <span id="note" role="status"></span>
+</details>
+</section>
+</div>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const {rows, profile, prompt} = JSON.parse(get("data").textContent);
+const all = new Map(rows.map(row => [row.id,row]));
+if (profile) all.set(profile.id,profile);
+function append(root, tag, text, action) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (action) el.addEventListener("click", action);
+  root.append(el);
+  return el;
+}
+function ancestry(row) {
+  const ids = [];
+  while (row && row.parent) {
+    ids.push(row.parent);
+    row = all.get(row.parent);
+  }
+  return ids.join(" ");
+}
+const index = new Map(rows.map(r => [r,
+  (r.body+" "+ancestry(r)).toLowerCase()]));
+let state = "", chosen = location.hash.slice(1);
+const order = {
+  Hierarchy: () => 0,
+  Date: (a,b) => b.date.localeCompare(a.date),
+  Name: (a,b) => a.title.localeCompare(b.title),
+  State: (a,b) => a.status.localeCompare(b.status)
+};
+function navigate(id) {
+  chosen = id;
+  location.hash = id;
+  render();
+}
+if (profile) append(get("profile"),"button",profile.profile,()=>navigate(profile.id));
+function detail(row) {
+  const box = get("detail");
+  box.replaceChildren();
+  if (!row) { box.textContent="No matching projects."; return; }
+  const anchor = append(box,"a",row.url ? "Visit archive" : "Open working folder");
+  anchor.href = row.url || row.path;
+  anchor.rel = "noreferrer";
+  if (["at-risk","pending"].includes(row.preservation))
+    append(box,"div","Check data preservation · "+row.preservation).className="flag";
+  append(box,"pre",row.body);
+  const tags = append(box,"div","");
+  tags.className="tags";
+  function link(label,id) {
+    if (all.has(id)) append(tags,"button",label+" @"+id,()=>navigate(id));
+  }
+  link("Parent",row.parent);
+  for (const child of rows)
+    if (child.parent===row.id) link(child.url ? "Archive" : "Child",child.id);
+  for (const id of row.links) link("Related",id);
+  for (const other of rows)
+    if (other.links.includes(row.id) && !row.links.includes(other.id))
+      link("Referenced by",other.id);
+}
+function render() {
+  const q = get("search").value.trim().toLowerCase();
+  const found = rows.filter(r=>index.get(r).includes(q));
+  const visible = found.filter(r=>!state || r.status===state).sort(order[get("sort").value]);
+  const nav = get("states");
+  nav.replaceChildren();
+  for (const key of ["",...new Set(rows.map(r=>r.status))]) {
+    const n = found.filter(r=>!key || r.status===key).length;
+    const el = append(nav,"button",(key || "All")+" · "+n,()=>{
+      state=key; chosen=""; render();
+    });
+    el.setAttribute("aria-pressed",String(state===key));
+  }
+  get("count").textContent=visible.length+" project"+(visible.length===1?"":"s");
+  const list = get("records");
+  list.replaceChildren();
+  const current = all.get(chosen) || visible[0];
+  for (const r of visible) {
+    const btn = append(list,"button","",()=>navigate(r.id));
+    btn.setAttribute("aria-current", String(current===r));
+    append(btn,"small",r.id+" · "+r.status+" · "+(r.date||"undated"));
+    append(btn,"span",r.title);
+    if (["pending","at-risk"].includes(r.preservation))
+      append(btn,"strong"," · "+r.preservation);
+  }
+  detail(current);
+  get("caption").textContent="Preview review ("+visible.length+")";
+  get("preview").value=visible.length ?
+    [prompt,...visible.map(r=>r.body)].join("\n\n---\n\n") : "No matching projects.";
+  get("copy").disabled=!visible.length;
+  get("note").textContent="";
+}
+get("search").oninput=()=>{chosen="";render();};
+get("sort").onchange=render;
+window.onhashchange=()=>{chosen=location.hash.slice(1);render();};
+get("copy").onclick=async()=>{
+  const area=get("preview");
+  try {
+    await navigator.clipboard.writeText(area.value);
+    get("note").textContent="Copied.";
+  } catch {
+    area.select();
+    get("note").textContent="Text selected. Use the system copy command.";
+  }
+};
+render();
+</script>
+</body>
+</html>

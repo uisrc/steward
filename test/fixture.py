@@ -15,7 +15,9 @@
 
 """Exercise the installed CLI or the source package in disposable checkouts."""
 
+import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,6 +47,11 @@ uses = ["solver"]
 def write(path, text):
     path.parent.mkdir(exist_ok=True, parents=True)
     path.write_text(text, encoding="utf-8")
+
+
+def dashboard(page):
+    script = r'<script type="application/json" id="data">(.*?)</script>'
+    return json.loads(re.search(script, page, re.S)[1])
 
 
 class Case(unittest.TestCase):

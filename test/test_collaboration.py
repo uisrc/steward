@@ -13,7 +13,7 @@
 # limitations under the License.
 
 
-from fixture import Case, MARKER, write
+from fixture import Case, MARKER, dashboard, write
 
 
 class Collaboration(Case):
@@ -47,3 +47,23 @@ class Collaboration(Case):
         self.assertIn("unverified", out)
         self.assertIn("main", self.err)
         self.assertIn(str(self.lab), self.err)
+
+    def test_nested_profile_stays_out(self):
+        self.portfolio()
+        write(self.profile / "notes" / MARKER, 'id="private-notes"')
+        self.commit(self.profile)
+        write(self.flow / "profile" / MARKER, '''id="worker"
+[defaults]
+review_limit=7
+''')
+        write(self.flow / "steward" / MARKER, '''id="software"
+[defaults]
+review_limit=6
+''')
+        self.commit(self.lab)
+        self.assertIn("up to 7", self.cli("review", "a", cwd=self.a))
+        page = dashboard(self.cli("html"))
+        self.assertNotIn("private-notes", str(page))
+        self.assertNotIn("worker", str(page))
+        self.assertIn("software", str(page))
+        self.assertIn("worker", self.cli("show", "worker", cwd=self.flow))

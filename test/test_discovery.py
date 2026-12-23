@@ -167,3 +167,14 @@ class Discovery(Case):
         self.assertIn("[a](index.html#a)", output)
         self.assertIn(r"&lt;star&gt; \*sky\*", output)
         self.assertFalse((self.lab / "README.md").exists())
+
+    def test_review_preview(self):
+        from fixture import dashboard
+
+        self.portfolio()
+        page = self.cli("html", "--active")
+        self.assertIn('id="copy"', page)
+        data = dashboard(page)
+        preview = [data["prompt"], *(row["body"] for row in data["rows"])]
+        self.assertEqual("\n\n---\n\n".join(preview),
+                         self.cli("review", "--active").strip())

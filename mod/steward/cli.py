@@ -22,7 +22,7 @@ from . import intake, review
 from .core import Scope
 from .files import Error
 
-PREVIEWS = ("status", "show", "list", "review")
+PREVIEWS = ("status", "show", "list", "review", "html")
 
 
 class Parser(argparse.ArgumentParser):
@@ -57,6 +57,7 @@ def parse(argv):
     show = commands.add_parser("show", help="print one committed summary")
     show.add_argument("id")
     for name, help_text in (("list", "list projects in traversal order"),
+                            ("html", "print the offline dashboard"),
                             ("review", "prepare a decision request")):
         sub = commands.add_parser(name, help=help_text)
         filters = sub.add_mutually_exclusive_group()
@@ -70,7 +71,7 @@ def parse(argv):
     if args.root is not None and args.command in literal:
         parser.error(f"--root is not used by {args.command}")
     if args.command not in PREVIEWS and (args.head or args.branch is not None):
-        parser.error("this command does not support revision previews")
+        parser.error("use previews with status, show, list, review or html")
     if args.branch == "":
         parser.error("supply a branch name")
     return args
@@ -100,6 +101,9 @@ def run(args):
     elif cmd == "review":
         print(review.review(review.select(rows, args.group, args.id),
                             instruction))
+    elif cmd == "html":
+        selected = review.select(rows, args.group or "all")
+        print(review.dashboard(selected, profile, instruction), end="")
     else:
         print(review.markdown(rows), end="")
 

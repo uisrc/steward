@@ -225,7 +225,8 @@ fallbacks never supply scientific content.
 provide the same help and behavior.
 Global options precede the command.
 `--root PATH` selects the scope for scoped commands.
-Only `status`, `show`, `list` and `review` accept preview selectors.
+Only `status`, `show`, `list`, `review` and `html` accept preview
+selectors.
 A filter is one of `--all`, `--active` or `--archive`.
 Reject unused or conflicting options before any change.
 
@@ -237,6 +238,7 @@ Reject unused or conflicting options before any change.
 | `list [FILTER]` | One line per selected project, date, state, ID, a vertical bar and title | None |
 | `show ID` | One public summary, including a direct profile if explicitly requested | None |
 | `review [ID or FILTER]` | One decision prompt and the selected summaries | None |
+| `html [FILTER]` | Complete standalone HTML on stdout | None |
 | No command | Markdown overview on stdout | None |
 
 For `init`, lowercase the basename, replace runs outside ASCII letters
@@ -341,7 +343,7 @@ Spell references `@ID` and fold whitespace in prose.
   and `--archive` parked, done and archived.
   `review ID` selects one portfolio entry regardless of state.
   Reject combining an ID and filter.
-- Markdown defaults to all.
+- `html` and Markdown default to all.
   Keep traversal order in text selections.
   Group Markdown by state, showing ID, title, parent, date and next
   step.
@@ -354,6 +356,28 @@ Spell references `@ID` and fold whitespace in prose.
   For each, give a small test, likely cost and stopping condition.
   Allow no action, flag incomplete coverage and await the researcher's
   decision.
+
+### Dashboard and publication
+
+The dashboard is one offline HTML file.
+Embed JSON in a `script` element with `type="application/json"` and
+`id="data"`.
+Its keys are `rows`, `profile` (object or null) and `prompt`.
+Escape `<` in serialized data and render user text as text nodes.
+Exclude raw TOML, conversation history, agent instructions, machine
+settings and absolute paths from discovery.
+Authors remain responsible for secrets in public prose.
+
+Initially show all included rows.
+Provide status counts and filtering, case-insensitive search over
+ancestor IDs and body text, sorting by date, name, hierarchy and
+state, and navigation to parents, children, related projects, profiles
+and archives.
+Show the revision, evidence and working folder, flagging pending or
+at-risk data.
+The review preview contains exactly the visible rows in displayed order.
+Disable copying for an empty selection.
+Filtering in the browser leaves the full embedded data in the file.
 
 ## 5. Optional capabilities
 
