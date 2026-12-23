@@ -483,3 +483,11 @@ An event arriving during publication is therefore still visible on the
 next pass.
 A failure leaves the batch pending.
 The daily pass covers missed events, fast-forward pulls and sleep.
+
+The [simulation](spec.md#operations) keeps a private, non-executable
+snapshot of the reviewed modules and resources and verifies its digest
+before use.
+This keeps later edits out of scheduled publications.
+A retained log must allow reinstallation.
+Testing the full lifecycle in a simulation leaves the user's hooks and
+login services alone.

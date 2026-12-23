@@ -19,6 +19,28 @@ from fixture import Case, MARKER, write
 
 
 class Schedule(Case):
+    def test_install_log_and_reinstall(self):
+        self.portfolio()
+        site = self.base / "login simulation"
+        self.env["STEWARD_SIMULATION"] = str(site)
+        out = self.cli("macos", "preview", "--daily-at", "05:00")
+        self.assertIn("05:00", out)
+        self.assertIn("paper", out)
+        self.assertFalse(site.exists())
+        self.cli("macos", "install", "--min-seconds", "0")
+        folder, = site.iterdir()
+        log = folder / "publisher.log"
+        write(log, "pass")
+        custom = folder / "custom-hook"
+        write(custom, "owner")
+        self.cli("macos", "hooks")
+        self.cli("macos", "uninstall")
+        self.assertEqual(log.read_text(), "pass")
+        self.cli("macos", "install", "--min-seconds", "17")
+        self.assertIn("17 seconds", self.cli("macos", "status"))
+        self.assertEqual(custom.read_text(), "owner")
+        self.assertEqual(len(list(site.rglob("job.json"))), 1)
+
     def test_fixed_deadline_and_racing_event(self):
         self.use_package()
         from steward.schedule import load, save, tick

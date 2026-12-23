@@ -784,6 +784,41 @@ If later discovery fails, list any additions already made.
 Never report complete restoration while selected descendants remain
 pending.
 
+**Refresh.** A site scheduler can call `steward --root PATH build`.
+Scheduled and manual updates use the same publisher.
+The compatibility spelling `--refresh PATH` may delegate to it.
+Preview flags never publish.
+
+**This checkout simulates the macOS job.**
+`macos preview [ROOT]` reports the proposed schedule, interpreter and
+repositories without writing.
+For `install`, `status`, `hooks` and `uninstall`, set
+`STEWARD_SIMULATION` to a private test directory outside the
+workspace.
+The simulation never registers a login service or edits a Git hook.
+
+The optional scheduling contract below describes the job being
+simulated.
+`macos ACTION [ROOT]` defaults to the working directory and requires
+an original repository root.
+Preview and install accept `--min-seconds N` and `--daily-at HH:MM`.
+An owner-approved installation snapshots the publisher, settings,
+paths and branches outside the workspace.
+A post-commit hook would signal only the original checkout's
+publication branch by touching `.git/steward-event`.
+Custom hooks must survive installation and removal.
+
+`macos status` reports job and log locations.
+`macos hooks` refreshes child enrollment.
+A change of root branch, schedule or code requires reinstallation.
+Uninstall removes only the owned job, snapshots, state, unchanged
+hooks and optionally its verified log.
+A normal log at the configured location must allow reinstallation for
+the same root.
+Retain it separately or safely reuse it.
+Never take over an unverified directory or install services as a side
+effect of installing Python software.
+
 ## 6. Compatibility and open acceptance cases
 
 Each case gives a required result for an independent implementation.
@@ -974,7 +1009,12 @@ failure.
   old lock after a child advances.
   Preserve the first and refresh the second.
   Try `work TASK` where `work` is a child container or a declared flat
-  child. Both refuse without changing Git metadata.
+  child.
+  Both refuse without changing Git metadata.
+- **Operations.**
+  With simulated services, install, create the log at the configured
+  path, uninstall and install again with a different schedule.
+  Require exactly one new job and intact custom hooks.
 
 ### F. Boundaries and competing claims
 

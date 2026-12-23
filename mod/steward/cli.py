@@ -75,6 +75,12 @@ def parse(argv):
     sync.add_argument("names", nargs="*")
     sync.add_argument("--locked", action="store_true")
     sync.add_argument("--apply", action="store_true")
+    mac = commands.add_parser("macos", help="preview or simulate a schedule")
+    mac.add_argument("action", choices=("preview", "install", "status",
+                                         "hooks", "uninstall"))
+    mac.add_argument("path", nargs="?", default=".")
+    mac.add_argument("--min-seconds", type=int)
+    mac.add_argument("--daily-at")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
     show = commands.add_parser("show", help="print one committed summary")
@@ -95,11 +101,16 @@ def parse(argv):
         if args.root is not None or args.command:
             parser.error("--refresh PATH takes no command or --root")
         args.root, args.command = args.refresh, "build"
-    literal = ("init", "guide", "scan")
+    literal = ("init", "guide", "scan", "macos")
     if args.root is not None and args.command in literal:
         parser.error(f"--root is not used by {args.command}")
     if args.command not in PREVIEWS and (args.head or args.branch is not None):
         parser.error("use previews with status, show, list, review or html")
+    if args.command == "macos":
+        override = args.min_seconds is not None or args.daily_at is not None
+        if override and args.action not in ("preview", "install"):
+            parser.error("set a schedule only for preview or install")
+        args.root = args.path
     if args.branch == "":
         parser.error("supply a branch name")
     return args
@@ -115,6 +126,9 @@ def run(args):
         text = review.resource("agents.md" if args.agents else "guide.md")
         return print(text, end="")
     scope = Scope(args)
+    if cmd == "macos":
+        from .macos import manage
+        return manage(scope, args)
     if cmd == "add":
         return intake.add(scope, args)
     if cmd == "status":
