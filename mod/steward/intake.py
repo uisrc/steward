@@ -17,6 +17,7 @@
 
 import json
 
+from .core import local
 from .files import Error, absolute, vacant
 from .marker import MARKER, identifier, marker, slug
 
@@ -49,3 +50,22 @@ def init(args):
         with file.open("xb") as f:
             f.write(raw)
         print("Created", file)
+
+
+def scan(source):
+    path = absolute(source)
+    for entry in sorted(path.iterdir()):
+        if entry.name.startswith(".") or entry.is_symlink():
+            continue
+        if entry.is_dir():
+            if (entry / ".git").is_file() or (entry / MARKER).is_symlink():
+                continue
+            data = local(entry)
+            kind = "repository" if (entry / ".git").is_dir() else "folder"
+            if data:
+                kind = "project " + data["id"]
+        elif entry.is_file() and entry.suffix.lower() == ".md":
+            kind = "Markdown"
+        else:
+            continue
+        print(kind, entry)

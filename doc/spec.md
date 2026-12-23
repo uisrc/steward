@@ -125,6 +125,10 @@ code or retrieve data.
    **Walking up never widens the scope.**
    Views descend from the scope.
 
+`init PATH` and `scan PATH` take literal filesystem destinations or
+sources relative to the working directory.
+They skip scope discovery and reject `--root`.
+
 ### Preferences
 
 | Setting | Default | Meaning |
@@ -243,3 +247,7 @@ If a declared checkout is missing, warn with its relative path, skip
 its subtree and retain the declaration.
 A present checkout must be an ordinary repository with a readable
 committed marker on the selected branch.
+
+**Intake.** `scan PATH` inventories the immediate nonhidden,
+unlinked projects, repositories, folders and Markdown files.
+It never writes.

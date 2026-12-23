@@ -41,6 +41,8 @@ def parse(argv):
         layout = "." if flag in ("idea", "attempt", "paper") else "pro"
         group.add_argument("--" + flag, action="store_const", dest="preset",
                            default=".", const=layout)
+    scan = commands.add_parser("scan", help="inspect one directory")
+    scan.add_argument("path")
     args = parser.parse_args(argv)
     return args
 
@@ -49,6 +51,8 @@ def run(args):
     cmd = args.command
     if cmd == "init":
         return intake.init(args)
+    if cmd == "scan":
+        return intake.scan(args.path)
 
 
 def main(argv=None):

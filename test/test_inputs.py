@@ -75,3 +75,12 @@ class Inputs(Case):
         self.cli("init", "trial", cwd=self.base)
         self.assertTrue((self.base / "trial" / MARKER).is_file())
         self.cli("init", "trial", cwd=self.base, code=1)
+
+    def test_scan(self):
+        self.cli("init", "sample", cwd=self.base)
+        (self.base / "notes.md").write_text("Idea")
+        (self.base / "alias").symlink_to(self.base / "sample")
+        output = self.cli("scan", self.base, cwd=self.base)
+        self.assertIn("project sample", output)
+        self.assertIn("Markdown", output)
+        self.assertNotIn("alias", output)
