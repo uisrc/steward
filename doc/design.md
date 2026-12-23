@@ -32,3 +32,33 @@ paper.
 The [specification](spec.md) defines the behavior of Steward.
 Here we discuss the choices behind it and how to build it, starting
 with a single project.
+
+## Keep three choices independent
+
+In the
+example in the specification,
+we call the workspace `lab`, the investigation `flow` and the two
+attempts `a` and `b`.
+Where should we put the solver if we use it in both papers?
+
+| Choice | Question | In the lab example |
+| --- | --- | --- |
+| Directory tree | Where does this work belong? | Attempts `a` and `b` belong to `flow`. |
+| Directed relations | What does it depend on scientifically? | `flow` uses `solver`. Another investigation may use it too. |
+| Git boundary | Which changes belong in one history? | `lab`, `flow`, `a` and `b` share a history. The solver can have its own. |
+
+We can keep a single copy of the solver and refer to it by ID from
+either paper.
+Its authors can then release new versions on their own schedule.
+Steward walks the directory tree once and resolves these references
+afterwards, so even two projects that refer to one another appear only
+once.
+Each parent chooses its own layout.
+The lab can keep its projects under `pro/` while `a/` and `b/` sit
+directly under `flow/`.
+
+We keep the membership and documentation of the lab under version
+control.
+The views and Python environments can be recreated locally.
+For a small investigation, a directory with a marker is already a
+complete project.

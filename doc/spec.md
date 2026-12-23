@@ -54,3 +54,29 @@ A string such as `"false"` cannot stand for a Boolean.
 Allow unknown keys and omit them from views.
 Reading a marker or generating other files must leave the marker
 intact.
+
+### Membership
+
+Each parent specifies where to look for its immediate children.
+With `children_path = "."` they sit beside the marker.
+With `children_path = "pro"` they sit in `pro/`.
+A name is one printable, nonblank path component with no leading dot,
+slash or backslash.
+Skip dot directories and stop at an unmarked directory.
+Reject links on selected project paths, markers and child containers.
+
+Visit the parent first, then its children in Unicode code point order
+by directory name.
+The name can differ from the project ID.
+Every visited marker needs a unique ID, including profiles and
+projects withheld from publication.
+Report both paths on a duplicate.
+Relations can cross the tree or form cycles and never determine
+membership.
+
+A tracked child marker shares the parent's history.
+An independent child needs a committed parent declaration and a marker
+committed in its own repository (section 4).
+Skip submodule pointers and duplicate linked worktrees.
+Discovering a checkout, profile or URL grants no permission to run
+code or retrieve data.

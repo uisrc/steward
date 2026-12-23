@@ -33,3 +33,17 @@ class Inputs(Case):
                     b'id="x"\nchildren_path="a/b"', b'id="x"\nupdated="bad"'):
             with self.subTest(raw=raw), self.assertRaisesRegex(Error, MARKER):
                 marker(raw, path)
+
+    def test_references(self):
+        self.use_package()
+        from steward.files import Error
+        from steward.marker import marker
+
+        record = b'id="dust"\n'
+        for entry in (b'children.solver.branch="-x"', b'relations.uses=["?"]',
+                      b'archive.old={title="Run",url="https://me@host"}',
+                      b'preservation.status="fine"'):
+            with self.subTest(entry=entry), self.assertRaises(Error):
+                marker(record + entry, self.lab)
+        raw = record + b'children.solver.branch="runs/new"\nrelations.uses=["x"]'
+        self.assertEqual(marker(raw, self.lab)["relations"]["uses"], ["x"])

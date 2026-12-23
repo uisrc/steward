@@ -18,12 +18,15 @@
 import re
 import tomllib
 from datetime import date
+from urllib.parse import urlsplit
 
 from .files import Error
 
 MARKER = ".steward.toml"
 STATES = ("idea", "active", "waiting", "parked", "done", "archived")
 FIELDS = ("question", "finding", "next", "evidence")
+RELATIONS = ("uses", "verifies", "derived_from", "cites", "related")
+PRESERVATION = ("pending", "at-risk", "verified", "recompute", "discard")
 
 
 def name(value):
@@ -40,6 +43,18 @@ def nonempty(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def branch(value):
+    if not nonempty(value) or value.startswith(("-", "/")):
+        return False
+    if value.endswith((".", "/")) or value in ("HEAD", "@"):
+        return False
+    return (all(c.isprintable() and c not in " ~^:?*[\\"
+                for c in value)
+            and not any(s in value for s in ("..", "@{", "//"))
+            and all(not p.startswith(".") and not p.endswith(".lock")
+                    for p in value.split("/")))
+
+
 def iso(value):
     if type(value) is date:
         return value.isoformat()
@@ -52,6 +67,17 @@ def iso(value):
     return None
 
 
+def https(url):
+    if not nonempty(url) or not url.isprintable() or " " in url or "\\" in url:
+        return False
+    try:
+        parts = urlsplit(url)
+        return (parts.scheme == "https" and parts.hostname
+                and parts.username is None and parts.port != 0)
+    except ValueError:
+        return False
+
+
 def check(ok, path, key):
     if not ok:
         raise Error(f"{path}: correct invalid or missing {key}")
@@ -62,6 +88,12 @@ def parse(raw, path):
         return tomllib.loads(raw.decode("utf-8"))
     except (UnicodeError, tomllib.TOMLDecodeError) as e:
         raise Error(f"{path}: correct UTF-8 TOML ({e})") from e
+
+
+def table(data, key, path):
+    value = data.get(key, {})
+    check(isinstance(value, dict), path, key)
+    return value
 
 
 #==============================================================================
@@ -87,4 +119,26 @@ def marker(raw, path):
     check(type(data["publish"]) is bool, path, "publish")
     layout = data["children_path"]
     check(layout == "." or name(layout), path, "children_path")
+
+    relations = table(data, "relations", path)
+    for key in RELATIONS:
+        ids = relations.get(key, [])
+        check(isinstance(ids, list) and all(map(identifier, ids)),
+              path, "relations." + key)
+    for slot, child in table(data, "children", path).items():
+        key = "children." + slot
+        check(name(slot) and isinstance(child, dict), path, key)
+        if "git" in child:
+            check(isinstance(child["git"], str), path, key + ".git")
+        if "branch" in child:
+            check(branch(child["branch"]), path, key + ".branch")
+    for ident, entry in table(data, "archive", path).items():
+        key = "archive." + ident
+        check(identifier(ident) and isinstance(entry, dict), path, key)
+        check(nonempty(entry.get("title")), path, key + ".title")
+        check(https(entry.get("url")), path, key + ".url")
+    preservation = table(data, "preservation", path)
+    if "status" in preservation:
+        check(preservation["status"] in PRESERVATION,
+              path, "preservation.status")
     return data
