@@ -81,6 +81,112 @@ Skip submodule pointers and duplicate linked worktrees.
 Discovering a checkout, profile or URL grants no permission to run
 code or retrieve data.
 
+## 2. Select the scope once
+
+| Term | Meaning |
+| --- | --- |
+| **Current project** | Nearest marked directory at or above the working directory. |
+| **Scope** | Project selected for this command. Its path is `.` in the result. |
+| **Workspace** | Outermost enclosing project up to the active boundary. Use local ancestry for preferences and placement, committed ancestry for publication. |
+| **Repository** | Git checkout containing the scope. Several projects can share it. |
+| **Publication branch** | A configured local branch, normally `main`, whose committed markers supply a view. |
+
+1. Resolve an explicit `--root PATH` from the working directory.
+   It must name a marked directory. It overrides `STEWARD_ROOT` for
+   this call.
+2. Otherwise use the current project.
+   If outside any project, an active `STEWARD_ROOT` supplies the
+   scope.
+   Without either, report how to use `init` or `--root`.
+   Inside an unrelated marked project, refuse to redirect to an active
+   workspace.
+   Require explicit selection.
+3. For preferences and draft placement, use each parent's working
+   `children_path`.
+   For publication, determine enrollment from Git as described under
+   [Revisions](#revisions).
+   In each walk the child must be directly in the corresponding child
+   container.
+   Stop at a gap or at the active boundary.
+   For published reads and builds, check `STEWARD_ROOT` against the
+   publication ancestry.
+   For a draft with no committed marker, use its local ancestry.
+   **Walking up never widens the scope.**
+   Views descend from the scope.
+
+### Preferences
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `branch` | `"main"` | Local publication branch |
+| `review_limit` | `3` | Positive integer counting decisions, independent of the number of projects |
+| `min_seconds` | `60` | Nonnegative integer delay in seconds |
+| `daily_at` | `"00:00"` | Local time in 24-hour `HH:MM` form |
+
+A minimal core may use the built-ins alone.
+For configuration, search outwards from the scope for the nearest
+marked child named `profile` and independently for `steward`.
+Only the profile contributes preferences.
+Apply the limit, delay and time in the following order, with later
+values taking precedence.
+
+1. Built-ins, then the nearest profile's `[defaults]`.
+2. Project `[defaults]` from workspace to scope.
+3. All `etc/config.toml` files from workspace to scope.
+4. All `etc/local.toml` files in the same order.
+
+The `[defaults]` table accepts the limit, delay and time.
+Settings files use top-level keys and may also set `branch`.
+Reject unknown settings in these files.
+An optional `[storage]` table there records string locations `home`,
+`work`, `scratch` and `archive` and an integer `purge_days` for
+inspection only.
+The `etc/` directory is optional.
+Keep local overrides out of Git.
+Preferences come from local files.
+Membership and child branch overrides come from committed
+declarations.
+
+### Revisions
+
+A repository choosing its own publication branch takes the first
+available setting from `etc/local.toml`, `etc/config.toml` and finally
+`main`.
+To determine whether that choice belongs to an enclosing project,
+check the parent and grandparent directories for committed markers,
+including those removed locally.
+The second location allows one named container.
+A Git repository by itself establishes no membership.
+Stop at a gap and resolve publication branches from the outside in.
+
+If an enclosing repository's normal ref is unavailable, check the same
+two locations within that repository for a marker in the working tree,
+index or HEAD.
+Any such evidence means a parent could exist.
+Fail and identify the missing ref.
+Without evidence, stop at the gap and let the independent child choose
+its branch.
+This check never supplies a fallback revision.
+Section 3 covers a missing ref in the selected repository itself.
+
+At the parent's normal commit, read **both** `children_path` and
+membership from that commit.
+
+- A shared child stays at the same commit.
+- An independent checkout enrolled at its declared relative path uses
+  the declared branch or inherits the parent's normal branch.
+- A directly opened independent checkout outside committed membership
+  chooses its own branch.
+  Failure to read a required parent ref is an error and cannot
+  establish independence.
+
+Working or staged edits cannot enroll, detach or redirect a published
+child.
+This applies to `status`, views and `build` from the parent, inside
+the child or via `--root`.
+`config --show-origin` identifies the winning branch source.
+A parent with no committed marker has no published children.
+
 ## 3. Core command contract
 
 `steward` and `python -m steward` accept the same arguments and
@@ -104,3 +210,25 @@ Allow at most one preset.
 An explicit `--children-path` wins.
 There is no stored project type.
 By itself, `--attempt` creates only the marker.
+
+## 4. Optional capabilities
+
+A rebuild claiming the full workflow supports all the groups below.
+Unless given a literal path, these commands use the same scope and
+preferences as the core.
+
+### Collaboration
+
+**Independent histories.** The parent declares `[children.NAME]`,
+where `NAME` is the local directory name under its child container.
+An empty table registers a checkout without a retrieval URL.
+Ignore that checkout in the owning repository.
+A shared marker and an independent declaration at the same path
+conflict.
+
+An undeclared repository can appear in `status` but cannot join the
+parent's publication.
+If a declared checkout is missing, warn with its relative path, skip
+its subtree and retain the declaration.
+A present checkout must be an ordinary repository with a readable
+committed marker on the selected branch.

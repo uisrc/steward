@@ -62,3 +62,68 @@ control.
 The views and Python environments can be recreated locally.
 For a small investigation, a directory with a marker is already a
 complete project.
+
+## Build the core first
+
+A request to review `flow` involves four operations.
+We can test each one before implementing the next.
+
+| Operation | Result | First check |
+| --- | --- | --- |
+| Discover | Selected scope, ancestry and local markers | Find a one-file idea from a subdirectory. Stop at an unmarked gap. |
+| Read | Marker records and their committed revisions | Stage a different finding. Read the original finding from Git. |
+| Select | Visible records, typed links and a separate profile if present | Hide a parent. Its children and incoming public links disappear. |
+| Present | Text, Markdown, offline HTML or a review prompt | The same selection yields the same IDs and source revisions wherever shown. |
+
+Each record needs a path, marker, parent ID, repository, normal branch
+and, for a committed project, a revision.
+Indexing by path lets us compare working and published records.
+Indexing by ID lets us resolve scientific relationships.
+Both indices fit in memory for the duration of a command, which saves
+us from keeping a database in sync with Git.
+
+### Resolve paths before doing work
+
+An agent working in `lab/pro/flow/a` may want to review only `a` while
+using the lab profile.
+We look *up* the tree for preferences and *down* from `a` for the
+projects to review.
+Finding the lab profile therefore has no bearing on whether `b` appears.
+
+The working directory, selected project, workspace and Git root may
+all be different.
+For a scoped command we
+[select the project once](spec.md#2-select-the-scope-once) and pass it
+to the rest of the operation without changing directories.
+A conflict with the active workspace must stop the command before it
+writes.
+
+Only the parent or grandparent directory can contain the enclosing
+marker.
+For preferences and draft placement we read the working markers,
+mapping a registered worktree to its original position.
+For publication we resolve membership from the outside in using Git,
+including markers removed locally.
+A declared independent child belongs at the path given by the
+committed parent layout.
+The parent tracks the declaration and ignores the checkout.
+
+Consider moving the lab's projects from `pro/` to `sets/` while a
+collaborator tests a different solver branch.
+If we consulted the working layout, editing a line in the lab marker
+could change which result the collaborator sees from `pro/solver/`.
+The committed layout keeps that choice stable until the lab records
+the move.
+Afterwards, `config --show-origin` explains why we may see a different
+branch.
+
+What if the enclosing repository lacks its usual branch?
+It could be an unrelated repository.
+Evidence of a parent marker in the working tree, index or HEAD at
+either possible location means that the missing branch could affect
+membership.
+We report the error in that case.
+Otherwise the gap ends the search and a standalone project can choose
+its own branch.
+The evidence helps establish whether the branch matters and never
+substitutes for its contents.
