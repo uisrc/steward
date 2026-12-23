@@ -100,6 +100,23 @@ def layouts(scope, parent):
                 yield published
 
 
+def attachment_owner(scope, target):
+    """Allow a handoff to cross only committed checkout boundaries."""
+    owner = repository(target)
+    if owner == scope.repo:
+        return owner
+    if owner is None:
+        raise Error(f"{target}: restore the original checkout")
+    enrollment = Enrollment(scope.history, owner)
+    root = owner
+    while root != scope.repo:
+        parent = enrollment.parents.get(root)
+        if parent is None or not parent[0].is_relative_to(scope.path):
+            raise Error(f"{root}: verify checkout membership before attaching")
+        root = parent[1].root
+    return owner
+
+
 def reserved(scope, base, owner):
     """A draft on a named container cannot release its parent's slots."""
     check_owner(base, owner)

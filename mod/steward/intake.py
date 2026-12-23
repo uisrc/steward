@@ -27,7 +27,8 @@ from .core import Records, local
 from .files import Error, absolute, directory, info, regular, vacant
 from .history import git
 from .marker import MARKER, identifier, marker, slug
-from .ownership import check_owner, reserved, same_slot
+from .ownership import attachment_owner, check_owner, reserved, same_slot
+from .review import Unknown
 
 
 def encode(data, path):
@@ -175,6 +176,19 @@ def add(scope, args):
     scope.require_active(scope.paths)
     kind, source = kind_of(args.source)
     mode = "Apply" if args.apply else "Preview"
+    if args.to is not None:
+        if kind != "Markdown":
+            raise Error("Attach only a Markdown file with --to")
+        target = scope.local_records().ids.get(args.to)
+        if not target:
+            raise Unknown(f"Unknown ID {args.to}. Check steward status")
+        owner = attachment_owner(scope, target)
+        dest = attachment(target, source, owner)
+        print(f"{mode} attach {kind} {source} to {args.to} at {dest}")
+        if args.apply:
+            hand_over(target, source, owner)
+        return
+
     base = scope.path / local(scope.path)["children_path"]
     slots = reserved(scope, base, scope.repo)
     title = args.source.rstrip("/").split("/")[-1].split(":")[-1]

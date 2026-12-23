@@ -96,6 +96,20 @@ class Boundaries(Case):
         data = dashboard(self.cli("html"))
         self.assertEqual([r["id"] for r in data["rows"]], ["lab"])
 
+    def test_handoff_requires_declared_repository(self):
+        self.portfolio()
+        note = self.base / "observation.md"
+        write(note, "A new observation")
+        self.cli("add", note, "--to", "solver", "--apply")
+        copy = self.solver / "research/handoff/observation.md"
+        self.assertEqual(copy.read_bytes(), note.read_bytes())
+        self.repo(self.flow)
+        self.commit(self.flow)
+        for flags in ([], ["--apply"]):
+            self.cli("add", note, "--to", "flow", *flags, code=1)
+            self.assertIn(str(self.flow), self.err)
+        self.assertFalse((self.flow / "research").exists())
+
     def test_explicit_alias_cannot_hide_committed_parent(self):
         self.core()
         alias = self.lab / "pro/FLOW"

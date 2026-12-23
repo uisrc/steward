@@ -470,7 +470,9 @@ unlinked projects, repositories, folders and Markdown files.
 It never writes.
 `add SOURCE [--id ID] [--apply]` creates a child under the scope's
 child container.
-Preview by default.
+`add FILE.md --to ID [--apply]` attaches to one local project in
+scope.
+Both preview by default.
 Identify the mode, source kind, ID and destination.
 For independent histories show the parent declaration and ignore
 rule.
@@ -487,6 +489,7 @@ release an enclosing project's slot.
 This check protects paths without expanding the scope of a view.
 
 Reject intake into any reserved slot, even for a matching ID or URL.
+Attaching a handoff to an existing project remains allowed.
 
 - An existing local path takes precedence. Accept Markdown, an ordinary
   directory or a trusted standalone Git checkout. Otherwise accept a
@@ -501,7 +504,7 @@ Reject intake into any reserved slot, even for a matching ID or URL.
   staged copy under the workspace before renaming it into place. Leave
   membership and Git staging to the owner.
 - Copy a handoff byte for byte to `research/handoff/` under its original
-  name. An ordinary Markdown
+  name. Attachment leaves the marker unchanged. An ordinary Markdown
   file seeds only a title from its filename stem and a slug, with status
   `idea`. A marked file can also seed the following draft fields.
 

@@ -34,6 +34,33 @@ Private tail
 
 
 class Intake(Case):
+    def test_handoff(self):
+        self.core()
+        source = self.base / "note.md"
+        raw = HANDOFF.replace("\n", "\r\n").encode()
+        source.write_bytes(raw)
+        target = self.flow / "aperture"
+        preview = self.cli("add", source, cwd=self.flow)
+        self.assertIn("Preview", preview)
+        self.assertFalse(target.exists())
+        self.cli("add", source, "--apply", cwd=self.flow)
+        dest = target / "research/handoff/note.md"
+        self.assertEqual(dest.read_bytes(), raw)
+        data = tomllib.loads((target / MARKER).read_text())
+        self.assertEqual(data["updated"], "2026-12-22")
+        self.assertEqual(data["status"], "archived")
+        self.assertEqual(data["finding"], "The minimum is broad.")
+        self.assertEqual(data["relations"]["related"], ["flow", "lab"])
+        self.assertNotIn("Private", str(data))
+        self.cli("add", source, "--to", "aperture", "--apply", code=1)
+        old = (self.flow / MARKER).read_bytes()
+        self.cli("add", source, "--to", "flow", "--apply")
+        self.assertEqual((self.flow / MARKER).read_bytes(), old)
+        self.assertEqual((self.flow / "research/handoff/note.md").read_bytes(),
+                         raw)
+        self.commit(self.lab)
+        self.assertNotIn("Private", self.cli("show", "aperture"))
+
     def test_state(self):
         self.lab.mkdir()
         note = self.lab / "research/STATE.md"
