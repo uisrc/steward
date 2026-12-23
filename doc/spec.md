@@ -688,6 +688,37 @@ Reviews contain summaries and revisions.
 Follow the evidence paths when
 [comparing runs](design.md#comparing-models-and-reasoning-levels).
 
+### Operations
+
+**Checkpoints.** `lock` requires a clean original repository root on
+its publication revision and all declared independent descendants
+clean at their publication revisions.
+Ignore the lock itself when checking the root.
+Reject undeclared independent projects.
+Write `steward.lock` atomically as UTF-8 JSON.
+The owner commits the lock and tags that root.
+Preserve actual Git objects separately.
+
+Require a regular file with one link and reject symlinks.
+A recognized lock contains exactly two keys.
+`version` is the integer `1`.
+`revisions` maps nonempty relative paths to full Git commit IDs (40
+or 64 lowercase hex digits).
+Use `/` between valid name components.
+Reject duplicate JSON keys, absolute paths, empty components, `.`
+and `..`.
+Emit only independent descendants, omitting the root and shared
+children.
+
+Create a missing lock.
+Before replacing an existing one validate its format, even when
+untracked.
+On failure leave its bytes and the index intact and ask the owner to
+move it aside.
+The old lock may describe obsolete paths or pins.
+Validate those against history only for locked restoration.
+A new lock always describes the current published tree.
+
 ## 6. Compatibility and open acceptance cases
 
 Each case gives a required result for an independent implementation.

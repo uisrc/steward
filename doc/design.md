@@ -446,3 +446,20 @@ Verifying the registration backlink lets us map a linked checkout to
 its original position in the project tree.
 A clean index alone tells us nothing about who may still be working
 there.
+
+### Operations
+
+**Recovery.** The tagged root commit supplies both membership and the
+lock, even after the publication branch advances.
+Read each independent child's declarations at its pinned revision.
+Verify the physical owners along every selected path separately from
+the staged source.
+Check the known batch before cloning and return newly discovered
+sources for review.
+A lock cannot recover unavailable objects, uncommitted files or
+external data.
+
+**Storage.** Steward can flag data needing attention while keeping
+site paths private.
+The investigator or site handles transfers, integrity checks, purge
+monitoring and computing jobs.
