@@ -244,6 +244,52 @@ A self-contained HTML file lets us search, inspect a result and
 preview a review without a server or network connection.
 Stable IDs keep links usable as we sort the rows.
 
+### Check who owns a destination
+
+A missing directory can still be promised to a collaborator.
+Suppose the lab has reserved `sets/dish` for an independent checkout
+and someone starts a draft in `sets/`.
+The draft has its own scope, but can it use `dish` for a new idea?
+
+Both `lab/sets` and `lab` may own that location.
+For each possible owner we pair the working layout with its working
+declarations and the committed layout with its committed declarations.
+The union of the two sets of paths is reserved.
+This protects `dish` while leaving `sets/other` available, without
+having to scan the whole lab.
+
+Intake, restoration and managed worktrees can share a
+[destination check](spec.md#ownership-of-a-destination).
+Walk existing components without following links and compare the
+actual Git root with the expected owner, including worktrees with a
+`.git` file.
+Only a declared crossing can change the owner.
+A clean checkout with a byte-identical marker can still belong to the
+wrong repository.
+
+Use filesystem identity for existing directories and the containing
+volume's rules for missing names.
+Lowercasing every name would conflate distinct directories on some
+volumes.
+If the comparison is uncertain, refuse the placement.
+Preview and execution use the same plan.
+Recheck ownership before placing a staged copy and check any newly
+discovered destination.
+
+Two other writes illustrate why ownership matters.
+
+- A reader may have bookmarked a generated `INDEX.md` before the
+  author moved a handwritten README.
+  The publisher checks all three output names and the complete
+  signature lines before writing.
+  Refreshing every managed Markdown copy together prevents an old
+  bookmark from showing a withdrawn result.
+- An earlier checkpoint may describe paths that no longer exist.
+  The same strict decoder checks the file format for both replacement
+  and restoration.
+  Only restoration needs to match the paths and revisions to the
+  historical commit.
+
 ## Add capabilities in response to use
 
 ### Collaboration

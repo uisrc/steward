@@ -178,3 +178,21 @@ class Discovery(Case):
         preview = [data["prompt"], *(row["body"] for row in data["rows"])]
         self.assertEqual("\n\n---\n\n".join(preview),
                          self.cli("review", "--active").strip())
+
+    def test_reservations(self):
+        from argparse import Namespace
+
+        self.use_package()
+        from steward.core import Scope
+        from steward.files import Error
+        from steward.ownership import reserved
+
+        self.portfolio()
+        write(self.lab / MARKER, 'id="lab"\nchildren_path="pro"\n[children.next]')
+        scope = Scope(Namespace(root=self.lab, head=False, branch=None))
+        container = self.lab / "pro"
+        self.assertEqual(reserved(scope, container, self.lab),
+                         {self.profile, self.solver, container / "next"})
+        self.repo(container)
+        with self.assertRaisesRegex(Error, "Git boundary"):
+            reserved(scope, container, self.lab)

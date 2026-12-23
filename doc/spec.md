@@ -420,6 +420,33 @@ A rebuild claiming the full workflow supports all the groups below.
 Unless given a literal path, these commands use the same scope and
 preferences as the core.
 
+### Ownership of a destination
+
+Before `add` writes, establish which project and
+Git checkout own the destination.
+Check each existing component, including an unmarked child
+container.
+A shared directory remains in its owning checkout.
+An unexpected repository or linked worktree on the way is a
+conflict.
+Cross into a separate checkout only at its declared position for the
+operation.
+Keep ordinary drafts usable outside Git.
+
+Compare paths as the containing filesystem does, including the
+spelling of a missing final component.
+On a case-insensitive volume `Dish` and `dish` occupy one slot.
+On a case-sensitive volume they can be distinct.
+A reservation protects a location even when no directory exists.
+If ownership is uncertain, refuse and identify the conflicting path.
+
+Apply the same checks in preview and execution.
+Check all known conflicts before retrieval or mutation.
+Recheck before placing a staged copy.
+On refusal leave existing files, views, sources, Git exclusions,
+index, refs and worktree registrations intact.
+Remove only staging created by this invocation.
+
 ### Collaboration
 
 **Independent histories.** The parent declares `[children.NAME]`,
@@ -439,6 +466,18 @@ committed marker on the selected branch.
 **Intake.** `scan PATH` inventories the immediate nonhidden,
 unlinked projects, repositories, folders and Markdown files.
 It never writes.
+
+For new-child intake, check both possible owners of the
+**destination**, its parent and grandparent.
+For each, combine the working marker's `children_path` with its
+declarations and do the same independently for its normal committed
+marker.
+Reserve the union.
+A draft marker on a container, `--root` or `STEWARD_ROOT` cannot
+release an enclosing project's slot.
+This check protects paths without expanding the scope of a view.
+
+Reject intake into any reserved slot, even for a matching ID or URL.
 
 `init PATH --from-state` reads the marked review in `research/STATE.md`.
 Require an explicit end marker and preserve the original note.

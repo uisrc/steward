@@ -84,3 +84,21 @@ class Inputs(Case):
         self.assertIn("project sample", output)
         self.assertIn("Markdown", output)
         self.assertNotIn("alias", output)
+
+    def test_copy_candidates(self):
+        self.use_package()
+        from steward.files import Error
+        from steward.intake import kind_of, validate_copy
+
+        self.repo(self.lab)
+        self.assertEqual(kind_of(self.lab), ("repository", self.lab))
+        (self.lab / "file").write_text("measurement")
+        (self.lab / "alias").symlink_to("file")
+        validate_copy(self.lab)
+        (self.lab / "external").symlink_to(self.base)
+        with self.assertRaises(Error):
+            validate_copy(self.lab)
+        (self.lab / "external").unlink()
+        self.repo(self.lab / "nested")
+        with self.assertRaises(Error):
+            validate_copy(self.lab)

@@ -16,10 +16,14 @@
 """Preview and stage new projects without modifying the source."""
 
 import json
+import os
+import stat
+from pathlib import Path
 
 from . import handoff
 from .core import local
-from .files import Error, absolute, directory, vacant
+from .files import Error, absolute, directory, info, regular, vacant
+from .history import git
 from .marker import MARKER, identifier, marker, slug
 
 
@@ -76,3 +80,48 @@ def scan(source):
         else:
             continue
         print(kind, entry)
+
+
+#==============================================================================
+def validate_copy(path):
+    """Disallow nested repositories and links escaping the staged tree."""
+    for parent, folders, files in os.walk(path, onerror=fail):
+        for item in folders + files:
+            file = Path(parent) / item
+            if item == ".git" and (file.parent != path or not directory(file)):
+                raise Error(f"{file}: use a standalone repository")
+            mode = file.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                if (file.readlink().is_absolute()
+                        or not file.resolve(strict=True).is_relative_to(path)):
+                    raise Error(f"{file}: remove external link")
+            elif not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+                raise Error(f"{file}: cannot copy a special file")
+    dot = path / ".git"
+    if directory(dot):
+        for private in ("worktrees", "commondir", "objects/info/alternates"):
+            if info(dot / private) is not None:
+                raise Error(f"{dot / private}: use a standalone repository")
+        if git(path, "config", "--local", "--get", "core.worktree",
+               optional=True) is not None:
+            raise Error(f"{path}: remove external Git worktree configuration")
+        if git(path, "rev-parse", "--is-inside-work-tree").strip() != b"true":
+            raise Error(f"{path}: use a standalone checkout")
+
+
+def fail(error):
+    raise error
+
+
+def kind_of(source):
+    path = Path(source)
+    if info(path) is not None:
+        path = absolute(source, folder=False)
+        if path.is_dir():
+            kind = "repository" if directory(path / ".git") else "folder"
+            return kind, path
+        if regular(path) and path.suffix.lower() == ".md":
+            return "Markdown", path
+    elif identifier(source):
+        return "idea", None
+    raise Error(f"{source}: use Markdown, a directory or new ID")
