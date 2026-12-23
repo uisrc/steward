@@ -476,7 +476,7 @@ Both preview by default.
 Identify the mode, source kind, ID and destination.
 For independent histories show the parent declaration and ignore
 rule.
-Only `--apply` may copy or create files.
+Only `--apply` may copy, clone or create files.
 
 For new-child intake, check both possible owners of the
 **destination**, its parent and grandparent.
@@ -489,14 +489,17 @@ release an enclosing project's slot.
 This check protects paths without expanding the scope of a view.
 
 Reject intake into any reserved slot, even for a matching ID or URL.
+Check again if a clone changes the proposed ID.
+Restore an absent member with an owner-provided checkout.
 Attaching a handoff to an existing project remains allowed.
 
 - An existing local path takes precedence. Accept Markdown, an ordinary
   directory or a trusted standalone Git checkout. Otherwise accept a
-  valid new project ID.
+  trusted HTTPS or Git SSH source, or a valid new project ID.
 - Prefer an existing marker ID. Otherwise use a handoff ID or derive a
   slug from the source basename without `.md` or `.git`. An explicit ID
-  may override a draft suggestion. It must match any existing marker.
+  may override a draft suggestion. It must match any existing marker,
+  including one found after cloning. A preview makes no network request.
 - Preserve the original. Include working files and history when copying
   a local checkout. Reject nested repositories, linked checkouts,
   external

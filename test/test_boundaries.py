@@ -15,6 +15,8 @@
 
 """Distinguish physical destinations from the project selected for a view."""
 
+from unittest.mock import patch
+
 from fixture import Case, FLOW, LAB, MARKER, dashboard, write
 
 
@@ -54,6 +56,22 @@ class Boundaries(Case):
             self.cli("add", "solver", *flags, code=int(aliases))
         self.assertEqual(self.solver.exists(), not aliases)
         self.assertFalse((self.lab / "pro/Solver").exists())
+
+    def test_clone_rechecks_container(self):
+        self.core()
+        self.use_package()
+        from steward import cli
+
+        def change_owner(source, stage):
+            write(stage / MARKER, 'id="new"')
+            self.repo(self.lab / "pro")
+
+        with patch("steward.intake.clone", change_owner):
+            code = cli.main(["--root", str(self.lab), "add",
+                             "https://example.invalid/new.git", "--apply"])
+        self.assertEqual(code, 1)
+        self.assertFalse((self.lab / "pro/new").exists())
+        self.assertFalse(list(self.lab.glob(".steward-*")))
 
     def test_unrelated_outer_branch(self):
         self.repo(self.lab, branch="misc")

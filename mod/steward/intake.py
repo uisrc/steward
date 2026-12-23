@@ -29,6 +29,7 @@ from .history import git
 from .marker import MARKER, identifier, marker, slug
 from .ownership import attachment_owner, check_owner, reserved, same_slot
 from .review import Unknown
+from .sources import clone, remote
 
 
 def encode(data, path):
@@ -126,9 +127,11 @@ def kind_of(source):
             return kind, path
         if regular(path) and path.suffix.lower() == ".md":
             return "Markdown", path
+    elif remote(source):
+        return "clone", None
     elif identifier(source):
         return "idea", None
-    raise Error(f"{source}: use Markdown, a directory or new ID")
+    raise Error(f"{source}: use Markdown, a directory, Git URL or new ID")
 
 
 def attachment(path, source, owner):
@@ -226,14 +229,16 @@ def add(scope, args):
     if not existing:
         encode(suggestion, dest / MARKER)
     print(f"{mode} add {kind} {args.source} as {ident} at {dest}")
-    if kind == "repository":
-        declaration(scope, dest, None)
+    if kind in ("repository", "clone"):
+        declaration(scope, dest, args.source if kind == "clone" else None)
     if not args.apply:
         return
 
     with TemporaryDirectory(prefix=".steward-", dir=scope.path) as temp:
         staged = Path(temp) / "project"
-        if kind in ("folder", "repository"):
+        if kind == "clone":
+            clone(args.source, staged)
+        elif kind in ("folder", "repository"):
             shutil.copytree(source, staged, symlinks=True)
         else:
             staged.mkdir()
@@ -253,3 +258,5 @@ def add(scope, args):
         base.mkdir(exist_ok=True)
         staged.rename(dest)
     print("Created", dest)
+    if kind == "clone" and ident != suggestion["id"]:
+        declaration(scope, dest, args.source)

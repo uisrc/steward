@@ -120,6 +120,8 @@ class Intake(Case):
         self.assertIn("other draft", self.cli("status"))
         self.assertNotIn("other", self.ids("list", "--all"))
         self.assertIn("project other", self.cli("scan", self.base))
+        self.cli("add", "https://example.invalid/sample.git")
+        self.assertFalse((self.lab / "pro/sample").exists())
 
     def test_unsafe_source(self):
         self.core()
@@ -131,6 +133,35 @@ class Intake(Case):
         (other / "link").unlink()
         self.repo(other / "nested")
         self.cli("add", other, code=1)
+
+    def test_cloned_id_cannot_occupy_a_slot(self):
+        from unittest.mock import patch
+        self.use_package()
+        from steward import cli
+        from steward.sources import clone
+
+        self.portfolio()
+        original = self.base / "upstream"
+        self.solver.rename(original)
+        index = self.lab / ".git/index"
+        before = index.read_bytes()
+
+        def offline(source, dest):
+            clone(str(original), dest)
+
+        with patch("steward.intake.clone", offline):
+            from contextlib import redirect_stderr, redirect_stdout
+            from io import StringIO
+            err = StringIO()
+            with redirect_stderr(err), redirect_stdout(StringIO()):
+                status = cli.main(["--root", str(self.lab), "add",
+                                   "https://example.invalid/alias", "--apply"])
+        self.assertEqual(status, 1)
+        self.assertIn("reserved", err.getvalue())
+        self.assertFalse(self.solver.exists())
+        self.assertFalse((self.lab / "pro/alias").exists())
+        self.assertEqual(index.read_bytes(), before)
+        self.assertFalse(list(self.lab.glob(".steward-*")))
 
     def test_presets_and_literal_destinations(self):
         self.lab.mkdir()
