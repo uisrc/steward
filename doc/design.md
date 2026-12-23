@@ -131,10 +131,9 @@ An installer writing there would overwrite the source launcher.
 Keep the environment inside a subdirectory or outside that repository.
 The root of the parent workspace is one such location.
 
-## Build the core first
+## From a marker to a review
 
 A request to review `flow` involves four operations.
-We can test each one before implementing the next.
 
 | Operation | Result | First check |
 | --- | --- | --- |
@@ -161,7 +160,7 @@ Finding the lab profile therefore has no bearing on whether `b` appears.
 The working directory, selected project, workspace and Git root may
 all be different.
 For a scoped command we
-[select the project once](spec.md#2-select-the-scope-once) and pass it
+[select the project once](spec.md#select-the-scope-once) and pass it
 to the rest of the operation without changing directories.
 A conflict with the active workspace must stop the command before it
 writes.
@@ -213,38 +212,9 @@ For this we read the marker and layout directly from the selected Git
 commit.
 Switching branches, staging a correction or removing a marker locally
 should leave the published result reproducible.
-The following procedure illustrates this second read.
-
-```text
-read(scope, normal_branch, preview)
-    repo = repository_containing(scope)
-    revision = pin(repo, preview or normal_branch)
-    tree = marker_index(repo, revision)
-    require a marker at scope
-    visit(scope, no_parent, tree, normal_branch)
-
-visit(path, parent, tree, normal_branch)
-    marker = parse(tree[path])
-    reject duplicate ID and conflicting membership
-    emit record(path, marker, parent, tree.revision)
-    base = child_container(path, marker)
-    for name in sorted(tracked_children(base, tree) union declarations(marker))
-        child = base / name
-        if child has a marker in tree
-            visit(child, marker.id, tree, normal_branch)
-        else if name is declared
-            if checkout is absent
-                report absence and continue
-            branch = declared_branch(name) or normal_branch
-            child_tree = marker_index(child, pin(child, branch))
-            require a marker at child
-            visit(child, marker.id, child_tree, branch)
-```
-
-The shared repository needs only the first branch of the loop.
-The second handles independent histories.
-Even when starting inside a child, we first resolve its ancestry from
-the workspace inward.
+A shared child uses the parent's commit.
+For an independent child we open its own repository and read the
+branch selected by the parent.
 
 A branch name and a commit ID play different roles.
 Suppose the lab publishes on `main` and we preview `trial`.
@@ -492,7 +462,7 @@ The integrator compares the evidence and the researcher decides what
 to adopt.
 The parent records that decision and the supporting attempt IDs.
 
-## Add capabilities in response to use
+## Working across repositories
 
 ### Collaboration
 
@@ -566,8 +536,6 @@ Steward runs on macOS or Linux with Python 3.11 or later, the standard
 library and Git.
 The repository root contains `pyproject.toml`, a short README and the
 developer `AGENTS.md`.
-The following map gives a starting point for a change or a rebuild.
-Internal names can vary.
 
 | Location | Responsibility |
 | --- | --- |
@@ -578,14 +546,4 @@ Internal names can vary.
 | `mod/steward/data/` | Packaged dashboard, quick start and reusable agent guide |
 | `mod/steward/intake.py`, `handoff.py`, `ownership.py` | Initialization, import and destination checks |
 | `mod/steward/work.py`, `sync.py`, `checkpoint.py`, `macos.py`, `schedule.py` | Worktrees, recovery and simulated scheduling |
-| `test/` and `doc/` | Behavioral checks, manual and reconstruction documents |
-
-The source launcher adds `Path(__file__).resolve().parents[1] / "mod"`
-to the front of the import path as a string, preserving the caller's
-directory.
-Include it in the source archive.
-Use relative imports, a light `__init__.py` and packaged resources.
-The launcher, `python -m steward` and the installed command declared
-in `[project.scripts]` all return the exit status of
-`steward.cli.main()`.
-The installer chooses the interpreter for the installed script.
+| `test/` and `doc/` | Tests, runnable examples and the manual |

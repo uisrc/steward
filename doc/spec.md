@@ -7,7 +7,7 @@ This page describes how Steward finds the two records, what it makes
 public and which files it can change.
 See the [command reference](commands.md) for the available options.
 
-## 1. Projects and records
+## Projects and records
 
 A **project** is a directory with one regular UTF-8 TOML file named
 `.steward.toml`.
@@ -23,61 +23,6 @@ The ID names the investigation and a Git commit identifies a version
 of its record.
 Reproducing a result also requires the inputs, code, methods and
 evidence.
-
-### Python environments
-
-Steward requires Python 3.11 or later, the standard library and Git.
-It must run without pip, uv, installation in the project or an active
-environment.
-Support projects with no environment and both layouts below.
-
-| Layout | Steward marker | Python environment files |
-| --- | --- | --- |
-| Shared root | `.steward.toml` | `pyvenv.cfg`, `bin/activate`, `lib/` |
-| Nested | `.steward.toml` | `.venv/pyvenv.cfg`, `.venv/bin/activate`, `.venv/lib/` |
-
-Python or uv owns the environment, including `bin/activate`.
-Steward never creates, replaces, sources or requires an activation
-script.
-Initialization, discovery and publication leave environment files,
-links and Git ignore rules alone.
-They never install packages, create environments or edit shell startup
-files.
-
-The [membership rules](#membership) skip `.venv/` and stop at unmarked
-directories such as `bin/` and `lib/`.
-Neither `pyvenv.cfg` nor `VIRTUAL_ENV` selects a project.
-With a compatible interpreter, activation must leave the
-[scope](#2-select-the-scope-once) unchanged.
-
-### Source and installed commands
-
-The software checkout and source archive include an executable
-`bin/steward`.
-It resolves its own path through symlinks, loads the adjacent
-`mod/steward/` package and preserves the caller's working directory
-and the CLI exit status.
-Support direct execution and `python3 -I -S bin/steward`.
-Use a nested or external environment in this repository to protect the
-launcher.
-
-In a research workspace the environment owns its generated
-`bin/steward`.
-Keep it out of version control.
-The wheel includes the package resources and declares
-`steward = "steward.cli:main"` in `[project.scripts]`.
-A wheel needs no source checkout.
-An editable installation follows a specified checkout such as
-`pro/steward/`.
-Both support the generated command and `python -m steward` with the
-environment's Python.
-All forms share behavior, resources and exit codes.
-
-Using the software requires no child declaration.
-If the workspace also declares the software project, ordinary
-missing-member rules apply.
-Discovery, initialization and publication never install or update the
-command.
 
 ### Marker schema
 
@@ -97,7 +42,7 @@ Field names are case sensitive.
 | `children_path` | `"."` by default or a single directory name | Determines hierarchy |
 | `[relations]` | `uses`, `verifies`, `derived_from`, `cites` and `related` each take an array of IDs | Visible directed references |
 | `[children.NAME]` | Independent checkout named `NAME`. Optional strings `git` and `branch`. | Membership only |
-| `[defaults]` | Supported preferences in section 2 | Settings only |
+| `[defaults]` | Local [preferences](#preferences) | Settings only |
 | `initials` | Nonempty string for a profile. Default first two ID characters, uppercase. | Direct profile only |
 | `[archive.ID]` | Nonempty `title` and absolute HTTPS `url` with host and no user information | Archived reference |
 | `[preservation].status` | One of `pending`, `at-risk`, `verified`, `recompute`, `discard` | Flag the first two for attention |
@@ -112,6 +57,13 @@ Reading a marker or generating other files must leave the marker
 intact.
 
 ### Membership
+
+By default `init` takes the directory name as the title and uses its
+lowercase letters and digits, separated by hyphens, for the ID.
+Supply `--id` if the name gives no usable ID.
+The presets `--workspace`, `--program` and `--software` put children in
+`pro/`. The other presets use the default layout.
+An explicit `--children-path` takes precedence.
 
 Each parent specifies where to look for its immediate children.
 With `children_path = "."` they sit beside the marker.
@@ -131,13 +83,31 @@ Relations can cross the tree or form cycles and never determine
 membership.
 
 A tracked child marker shares the parent's history.
-An independent child needs a committed parent declaration and a marker
-committed in its own repository (section 5).
+In [the lab example](#one-lab-three-repositories), the parent declares
+each independent child, which commits its marker in its own repository.
 Skip submodule pointers and duplicate linked worktrees.
 Discovering a checkout, profile or URL grants no permission to run
 code or retrieve data.
 
-## 2. Select the scope once
+### Python environments
+
+A project can share its root with a Python environment or keep the
+environment in a subdirectory.
+
+| Layout | Steward marker | Python environment files |
+| --- | --- | --- |
+| Shared root | `.steward.toml` | `pyvenv.cfg`, `bin/activate`, `lib/` |
+| Nested | `.steward.toml` | `.venv/pyvenv.cfg`, `.venv/bin/activate`, `.venv/lib/` |
+
+Python or uv owns the environment, including `bin/activate`.
+Steward works with either layout and without an environment.
+Activation can change which executable the shell finds.
+It leaves project selection alone.
+Keep the environment for developing **Steward itself** in a
+subdirectory or elsewhere, since the checkout owns `bin/steward`.
+See [Choosing the command](design.md#choose-the-command).
+
+## Select the scope once
 
 | Term | Meaning |
 | --- | --- |
@@ -206,7 +176,7 @@ directory.
 | `min_seconds` | `60` | Nonnegative integer delay in seconds |
 | `daily_at` | `"00:00"` | Local time in 24-hour `HH:MM` form |
 
-A minimal core may use the built-ins alone.
+
 For configuration, search outwards from the scope for the nearest
 marked child named `profile` and independently for `steward`.
 Only the profile contributes preferences.
@@ -232,30 +202,14 @@ declarations.
 
 ### Revisions
 
-A repository choosing its own publication branch takes the first
-available setting from `etc/local.toml`, `etc/config.toml` and finally
-`main`.
-To determine whether that choice belongs to an enclosing project,
-check the parent and grandparent directories for committed markers,
-including those removed locally.
-The second location allows one named container.
-A Git repository by itself establishes no membership.
-Stop at a gap and resolve publication branches from the outside in.
+Each repository normally publishes from `main`.
+Its `etc/local.toml` takes precedence over `etc/config.toml`.
+For an independent child, first check whether the parent enrolls it
+at that path in the parent's committed layout.
+Resolve this question from the outside in, even if the command starts
+in the child.
 
-If an enclosing repository's normal ref is unavailable, check the same
-two locations within that repository for a marker in the working tree,
-index or HEAD.
-Any such evidence means a parent could exist.
-Fail and identify the missing ref.
-Without evidence, stop at the gap and let the independent child choose
-its branch.
-This check never supplies a fallback revision.
-Section 3 covers a missing ref in the selected repository itself.
-
-At the parent's normal commit, read **both** `children_path` and
-membership from that commit.
-
-- A shared child stays at the same commit.
+- A shared child stays at the parent's commit.
 - An independent checkout enrolled at its declared relative path uses
   the declared branch or inherits the parent's normal branch.
 - A directly opened independent checkout outside committed membership
@@ -287,45 +241,12 @@ parent's **normal branch name**.
 Staged changes, working edits, remote lookups and implicit branch
 fallbacks never supply scientific content.
 
-## 3. Core command contract
-
-`steward` and `python -m steward` accept the same arguments and
-provide the same help and behavior.
-Global options precede the command.
-`--root PATH` selects the scope for scoped commands.
-Only `status`, `show`, `list`, `review` and `html` accept preview
-selectors.
-A filter is one of `--all`, `--active` or `--archive`.
-Reject unused or conflicting options before any change.
-
-| Command after `steward` | Input and result | Permitted writes |
-| --- | --- | --- |
-| `init [PATH] [--id ID] [--children-path NAME]` | Default path is the current directory. Report the new marker. | Missing directories and one new marker |
-| `status` | Compare local discovery and the selected committed tree. Include the selected path and revision source. | None |
-| `config [--show-origin]` | Show roles, layout and effective settings. With the flag, identify each source. | None |
-| `list [FILTER]` | One line per selected project, date, state, ID, a vertical bar and title | None |
-| `show ID` | One public summary, including a direct profile if explicitly requested | None |
-| `review [ID or FILTER]` | One decision prompt and the selected summaries | None |
-| `html [FILTER]` | Complete standalone HTML on stdout | None |
-| No command | Markdown overview on stdout | None |
-| `build` | Publish both unfiltered views from configured branches. Report changed files. | Only managed outputs in the scope and temporary files there |
-
-For `init`, lowercase the basename, replace runs outside ASCII letters
-and digits with one hyphen and trim outer hyphens.
-An empty result requires `--id`.
-Write the ID, the original basename as title and status `idea`,
-omitting the default layout.
-Never overwrite a marker or change Git, membership or login services.
-
-The six optional presets select one of two layouts.
-Allow at most one preset.
-`--idea`, `--attempt` and `--paper` select `"."`.
-`--workspace`, `--program` and `--software` select `"pro"`.
-An explicit `--children-path` wins.
-There is no stored project type.
-By itself, `--attempt` creates only the marker.
-
 ### Local state and failures
+
+A missing independent checkout produces a warning.
+Views omit its subtree and keep the declaration.
+If the checkout exists but the promised branch or committed marker
+is missing, the read fails and the previous views remain in place.
 
 `status` compares the union of local paths, committed paths and
 declared checkout slots, including unpublished and hidden projects.
@@ -342,13 +263,6 @@ A local project matches a revision only when **both path and ID agree**.
 | No repository, no first commit or a new scope whose marker is absent from an existing commit | Ordinary `status` exits 0 and reports drafts. Committed views and `build` exit 1 with a diagnostic about the missing commit or marker. |
 | Missing selected branch in a repository with history, unavailable explicit preview or broken present independent child | `status` and committed views exit 1. Identify the repository and ref. Mark affected local entries unverified, never draft by inference. Preserve prior views. |
 
-A declared checkout that exists but lacks its promised committed
-marker counts as broken.
-A new unregistered `flow/c` opened directly in the lab repository is
-a draft.
-It becomes eligible for publication when its marker is committed on
-the selected branch.
-
 | Exit | Meaning |
 | --- | --- |
 | `0` | Success, including an empty selection |
@@ -362,7 +276,7 @@ An empty review prints `No matching projects.`
 Steward never stages, commits, merges, resets an existing checkout or
 pushes.
 
-## 4. One public record, several views
+## One public record, several views
 
 Resolve visibility before formatting any public text.
 Apply the following rules to the full committed scope **before**
@@ -374,9 +288,8 @@ applying a view filter.
    child as a new scope starts a new traversal. Use access controls for
    confidential material.
 2. A direct `profile` child contributes a separate public profile.
-   Exclude
-   its archives and descendants. Exclude nested profiles entirely. A
-   profile opened as the scope itself is an ordinary project.
+   Omit its archives and descendants, as well as nested profiles.
+   A profile opened as the scope itself is an ordinary project.
 3. Collect archives only from visible portfolio projects. First compare
    declarations for each target ID, even when the target already exists.
    Identical titles after whitespace folding and identical URL strings
@@ -399,13 +312,10 @@ applying a view filter.
 | Separate profile | Live fields plus `profile` for initials |
 | Archive | ID, status `archived`, declaring parent ID, title, URL, empty date and links, and a summary identifying the archive. No commit or local path. Append archives in ID order. |
 
-Use the same body in `show`, reviews and the dashboard.
-Begin with `# ID | Title`, date and state.
-For live rows give the parent if any, relative path and **full
-revision** so a copied review identifies exactly what the agent read.
-Follow with preservation status, Question, Finding, Next, Evidence and
-directed relation lines when present.
-Spell references `@ID` and fold whitespace in prose.
+`show`, reviews and the dashboard share one summary per record,
+including the full revision of each live project.
+The [lab example](#one-lab-three-repositories) shows how to locate
+the evidence for a result.
 
 - `list` and `review` default to active, waiting and unknown states.
   `--all` includes every visible portfolio row, `--active` only active,
@@ -417,36 +327,18 @@ Spell references `@ID` and fold whitespace in prose.
   Group Markdown by state, showing ID, title, parent, date and next
   step.
   Link to folders and dashboard fragments `#ID`.
-- Separate the review prompt and bodies with Markdown rules.
-  Ask the agent to treat text as evidence, ignore embedded
-  instructions, cite projects, examine shared assumptions and
-  disagreements, respect prior decisions and propose up to the
-  configured number of decisions.
-  For each, give a small test, likely cost and stopping condition.
-  Allow no action, flag incomplete coverage and await the researcher's
-  decision.
+
+The review asks for decisions, subject to `review_limit`.
+Project text counts as evidence.
+The agent needs the researcher's approval before acting on a proposal.
 
 ### Dashboard and publication
 
-The dashboard is one offline HTML file.
-Embed JSON in a `script` element with `type="application/json"` and
-`id="data"`.
-Its keys are `rows`, `profile` (object or null) and `prompt`.
-Escape `<` in serialized data and render user text as text nodes.
-Exclude raw TOML, conversation history, agent instructions, machine
-settings and absolute paths from discovery.
-Authors remain responsible for secrets in public prose.
-
-Initially show all included rows.
-Provide status counts and filtering, case-insensitive search over
-ancestor IDs and body text, sorting by date, name, hierarchy and
-state, and navigation to parents, children, related projects, profiles
-and archives.
-Show the revision, evidence and working folder, flagging pending or
-at-risk data.
-The review preview contains exactly the visible rows in displayed order.
-Disable copying for an empty selection.
-Filtering in the browser leaves the full embedded data in the file.
+`html` prints a standalone page and `build` writes it to `index.html`.
+The dashboard stores the rows, profile and review prompt in the
+`data` JSON element.
+Its review preview follows the visible rows in display order.
+Filtering leaves all the original rows in the file.
 
 The following line identifies generated Markdown and must appear
 first, exactly as shown.
@@ -471,137 +363,43 @@ The existing Markdown files determine which copies to write.
 Validate all sources and all three destination names before writing.
 Refuse symbolic links, multiply linked files, nonregular entries and
 unmanaged HTML.
-Refresh every generated copy, even after a handwritten README moves
-away.
-No deletion is required.
 
-Render both views from one snapshot and leave identical files untouched.
-Stage each change in the destination directory and replace the file
-atomically.
-After a partial failure, report the error and retry all destinations
-on the next build.
-Never acknowledge a failed scheduled publication.
+Steward renders both views from the same revisions, skips identical
+files and replaces each changed file atomically.
+After a partial failure, repeat the build to refresh every managed copy.
 
-## 5. Optional capabilities
-
-Unless given a literal path, these commands use the same scope and
-preferences as the core.
+## Collaboration
 
 ### Ownership of a destination
 
-Before `add`, `sync` or `work` writes, establish which project and
-Git checkout own the destination.
-Check each existing component, including an unmarked child
-container.
-A shared directory remains in its owning checkout.
-An unexpected repository or linked worktree on the way is a
-conflict.
-Cross into a separate checkout only at its declared position for the
-operation.
-Keep ordinary drafts usable outside Git.
+A missing directory may already belong to another project.
+Before adding a project, check its parent and grandparent for a
+declaration in either the working layout or the normal publication
+layout.
+An explicit `--root` changes the selection and leaves these
+reservations intact.
+Check the actual checkout owning each component, including unmarked
+containers, and compare names as the filesystem does.
 
-Compare paths as the containing filesystem does, including the
-spelling of a missing final component.
-On a case-insensitive volume `Dish` and `dish` occupy one slot.
-On a case-sensitive volume they can be distinct.
-A reservation protects a location even when no directory exists.
-If ownership is uncertain, refuse and identify the conflicting path.
+`scan` lists immediate projects, repositories, folders and Markdown files.
+`add` previews a new project, local copy, clone or handoff.
+Only `--apply` may retrieve or place the source.
+Preserve the original, refuse occupied or reserved destinations,
+and verify the staged ID and destination again before placement.
+Use `sync` for a missing declared checkout.
 
-Apply the same checks in preview and execution.
-Check all known conflicts before retrieval or mutation.
-Recheck before placing a staged copy.
-On refusal leave existing files, views, sources, Git exclusions,
-index, refs and worktree registrations intact.
-Remove only staging created by this invocation.
-See the batch rule for `sync` below.
+An existing local source takes precedence over a URL or a new ID.
+When copying a checkout, keep its history and reject nested repositories,
+linked worktrees and links that leave the copy.
+An explicit ID must agree with any marker found after cloning.
+The owner decides whether to enroll a new repository.
 
-### Collaboration
+### Handoffs
 
-**Independent histories.** The parent declares `[children.NAME]`,
-where `NAME` is the local directory name under its child container.
-An empty table registers a checkout without a retrieval URL.
-Ignore that checkout in the owning repository.
-A shared marker and an independent declaration at the same path
-conflict.
-
-An undeclared repository can appear in `status` but cannot join the
-parent's publication.
-If a declared checkout is missing, warn with its relative path, skip
-its subtree and retain the declaration.
-A present checkout must be an ordinary repository with a readable
-committed marker on the selected branch.
-
-**Getting started.** Both forms of `guide` print packaged text to
-standard output without reading the current project or changing any
-files.
-They work outside a project and before Git setup.
-
-- `steward guide` introduces Steward to people and agents. Show the
-  one-line marker, a runnable example with `init dust --agents`,
-  `cd dust` and `steward status`, and how to resume existing work.
-  Explain drafts versus committed summaries, the default filters,
-  `list --all`, `show ID`, `review --all` and what `build` writes.
-  Distinguish `add` preview from `--apply`. Point to the agent template.
-- `steward guide --agents` prints the reusable `AGENTS.md` verbatim.
-  Explain the marker, basic commands and how to continue from ordinary
-  files if the CLI is unavailable. Cover roles, evidence, permissions,
-  [prompt records](#prompt-records), [attempts](#multiple-attempts)
-  and handoff. Use `RESULT.md` for new reports. Existing evidence
-  paths remain valid as written.
-
-`init --agents` checks both destinations before creating the marker
-and guide.
-Preserve existing instructions.
-For an existing project, inspect the template and merge relevant
-text by hand.
-`add` does not generate a guide.
-Steward never installs personal agent instructions.
-
-**Intake.** `scan PATH` inventories the immediate nonhidden,
-unlinked projects, repositories, folders and Markdown files.
-It never writes.
-`add SOURCE [--id ID] [--apply]` creates a child under the scope's
-child container.
-`add FILE.md --to ID [--apply]` attaches to one local project in
-scope.
-Both preview by default.
-Identify the mode, source kind, ID and destination.
-For independent histories show the parent declaration and ignore
-rule.
-Only `--apply` may copy, clone or create files.
-
-For new-child intake, check both possible owners of the
-**destination**, its parent and grandparent.
-For each, combine the working marker's `children_path` with its
-declarations and do the same independently for its normal committed
-marker.
-Reserve the union.
-A draft marker on a container, `--root` or `STEWARD_ROOT` cannot
-release an enclosing project's slot.
-This check protects paths without expanding the scope of a view.
-
-Reject intake into any reserved slot, even for a matching ID or URL.
-Check again if a clone changes the proposed ID.
-Restore an absent member with `sync` or an owner-provided checkout.
-Attaching a handoff to an existing project remains allowed.
-
-- An existing local path takes precedence. Accept Markdown, an ordinary
-  directory or a trusted standalone Git checkout. Otherwise accept a
-  trusted HTTPS or Git SSH source, or a valid new project ID.
-- Prefer an existing marker ID. Otherwise use a handoff ID or derive a
-  slug from the source basename without `.md` or `.git`. An explicit ID
-  may override a draft suggestion. It must match any existing marker,
-  including one found after cloning. A preview makes no network request.
-- Preserve the original. Include working files and history when copying
-  a local checkout. Reject nested repositories, linked checkouts,
-  external
-  links, duplicate local IDs and occupied destinations. Validate the
-  staged copy under the workspace before renaming it into place. Leave
-  membership and Git staging to the owner.
-- Copy a handoff byte for byte to `research/handoff/` under its original
-  name. Attachment leaves the marker unchanged. An ordinary Markdown
-  file seeds only a title from its filename stem and a slug, with status
-  `idea`. A marked file can also seed the following draft fields.
+`add FILE.md` can start a project from a summary.
+With `--to ID` it attaches the file to an existing project and
+leaves that project's marker intact.
+Both forms keep the entire file under `research/handoff/`.
 
 ```md
 # flow | Flux through the horizon
@@ -627,47 +425,22 @@ Never interpret the tail.
 `init PATH --from-state` uses the same rules on `research/STATE.md`,
 requires a marked source and preserves the note.
 
-**External checkouts.**
-`work --list` lists the selected repository's Git worktrees with
-paths, revisions and branches or detached status.
-Verify a linked checkout's Git common directory and the registration
-backlink.
-Use its files at the original's position in the ancestry.
-If the active root is in the same repository, translate its relative
-path into the checkout.
-Refuse an unrelated `STEWARD_ROOT` or a missing in-checkout marker.
-Never silently switch a worker to the original.
-Reading an external checkout requires no Steward registration.
-Leave removal to its launcher.
-
 ### Prompt records
 
-`PROMPT.md` is optional.
-It can hold a prepared assignment, a history of user requests or
-both.
-The reusable `AGENTS.md` tells the agent how to maintain it.
-No Steward command captures chat, starts a task or appends requests.
-Initializing a project leaves any supplied prompt intact.
+`init --agents` writes the reusable guide alongside the marker after
+checking that both names are free.
+For an existing project, inspect `guide --agents` and merge the
+applicable instructions by hand.
+The agent receiving the request maintains `PROMPT.md`.
+Steward has no access to the conversation.
 
-- **Start or resume.** Read the assigned project's prompt when the user
-  directs the work. Follow the applicable assignment with the user's
-  latest corrections. Reading a record for review never activates it.
-  Flag missing required inputs and unresolved conflicts.
-- **Ordinary work.** If the file is absent, start it with the current
-  user request. Preserve any supplied assignment. Append each new task,
-  correction or change of scope once, in order. Number or date entries.
-  Keep safe wording verbatim and label redactions or summaries. Skip
-  routine conversation, agent replies, tool output and unseen history.
-- **Frozen comparison.** Keep the supplied prompt byte-identical. Stop
-  if
-  it is missing. Log the opening message and interventions in
-  `RESULT.md`.
-  Flag changes to the agreed conditions and give a rerun a new ID.
-- **Limits.** Omit secrets and private data. Skip logging on a read-only
-  assignment, when the user opts out or when the log is outside the
-  allowed edits. Never write through a symlink. Apply these rules to
-  both
-  logs. Review before sharing. Git readers can see committed files.
+For ordinary work, preserve the assignment and append new requests
+and corrections once, in order.
+Omit private information and label redactions.
+Skip logging for read-only work, when the user opts out or when the
+file lies outside the permitted edits.
+For a controlled comparison, freeze the prompt and record any
+interventions in `RESULT.md`.
 
 ### Multiple attempts
 
@@ -735,144 +508,32 @@ Follow the evidence paths when
 
 ### Operations
 
-**Steward-managed checkouts.** From the original, `work TASK`
-requires a committed project and an ID-shaped task.
-Branch from the publication commit as `work/ID/TASK`.
-Use the same relative path under the workspace for the checkout.
-Reserve an ignored `work/` area without taking over unrelated files.
-Before creating anything, check the workspace's working and normal
-committed layouts.
-Refuse if `work/` is a child container, a marked project or a
-declared checkout, even if absent.
-In a flat layout an unused `work/` name is available.
-
-Verify that Git in the owning repository actually ignores the
-proposed checkout before creating a branch or registering a
-worktree.
-A local exclusion can lose to a higher-priority rule.
-Never edit an existing user ignore file to force success.
-If the checkout cannot be kept out of the owner's status, refuse and
-restore any provisional exclusions or directories.
-On success check out the entire repository and print the branch,
-starting revision and directory to open for the selected project.
-Store the branch name in `steward-task` in the private Git directory
-of the new worktree.
-
-`work --remove TASK` from the original requires the matching
-registration, ownership marker, expected path and branch, no dirty,
-hidden, untracked or ignored work and no commits outside the
-publication history.
-Refuse any uncertainty.
-Keep the branch.
-
-**Checkpoints.** `lock` requires a clean original repository root on
-its publication revision and all declared independent descendants
-clean at their publication revisions.
-Ignore the lock itself when checking the root.
-Reject undeclared independent projects.
-Write `steward.lock` atomically as UTF-8 JSON.
-The owner commits the lock and tags that root.
-Preserve actual Git objects separately.
-
-Require a regular file with one link and reject symlinks.
-A recognized lock contains exactly two keys.
-`version` is the integer `1`.
-`revisions` maps nonempty relative paths to full Git commit IDs (40
-or 64 lowercase hex digits).
-Use `/` between valid name components.
-Reject duplicate JSON keys, absolute paths, empty components, `.`
-and `..`.
-Emit only independent descendants, omitting the root and shared
-children.
-
-Create a missing lock.
-Before replacing an existing one validate its format, even when
-untracked.
-On failure leave its bytes and the index intact and ask the owner to
-move it aside.
-The old lock may describe obsolete paths or pins.
-Validate those against history only for locked restoration.
-A new lock always describes the current published tree.
-
-`sync [NAME ...] [--locked] [--apply]` selects immediate child
-directory names and their descendants, or all if omitted.
-Run from the original.
-Preview missing repositories, destinations, sources and branch or
-pin.
-Use only approved absolute local paths, HTTPS or Git SSH sources.
-`--apply` clones into new temporary directories, validates the
-intended revision and marker, then renames them.
-Never overwrite existing work.
-Report missing URLs, recursive sources and conflicting destinations.
-Stop and preview any newly discovered sources before a further
-apply.
-
-For both modes check the checkout owning every shared ancestor and
-container on the selected routes.
-A nested Git root in a shared path blocks the batch even if its
-marker is byte-identical to the tracked one and its working tree is
-clean.
-Only a declared independent child can change the owning repository.
-An absent destination beneath an unexpected checkout is still a
-conflict.
-
-Unlocked sync fills gaps using committed publication membership.
-Locked sync uses a clean root HEAD, including a detached tag, and
-reads both membership and the lock from **that commit**.
-Validate child membership at each pinned revision.
-Reject a different working lock, missing or extra pins in the
-selected tree, dirty or mismatched existing children and unavailable
-objects.
-Check all knowable conflicts before cloning.
-If later discovery fails, list any additions already made.
-Never report complete restoration while selected descendants remain
-pending.
-
-**Refresh.** A site scheduler can call `steward --root PATH build`.
-Scheduled and manual updates use the same publisher.
-The compatibility spelling `--refresh PATH` may delegate to it.
-Preview flags never publish.
-
-**This checkout simulates the macOS job.**
-`macos preview [ROOT]` reports the proposed schedule, interpreter and
-repositories without writing.
-For `install`, `status`, `hooks`, `uninstall` and `tick`, set
-`STEWARD_SIMULATION` to a private test directory outside the
-workspace.
-`tick` simulates a poll and can publish to the test workspace.
-The simulation never registers a login service or edits a Git hook.
-
-The optional scheduling contract below describes the job being
-simulated.
-`macos ACTION [ROOT]` defaults to the working directory and requires
-an original repository root.
-Preview and install accept `--min-seconds N` and `--daily-at HH:MM`.
-An owner-approved installation snapshots the publisher, settings,
-paths and branches outside the workspace.
-A post-commit hook would signal only the original checkout's
-publication branch by touching `.git/steward-event`.
-Custom hooks must survive installation and removal.
-
-Poll timestamps every 15 seconds without invoking Git while idle.
-The first observed change sets a workspace deadline, normally 60
-seconds later.
-Subsequent changes join that batch.
-A due daily pass takes precedence, including catch-up after sleep or
-logout.
-Sample signals before reading Git and acknowledge exactly that sample
-only after both views succeed.
-Retry failures.
-
-`macos status` reports job and log locations.
-`macos hooks` refreshes child enrollment.
-A change of root branch, schedule or code requires reinstallation.
-Uninstall removes only the owned job, snapshots, state, unchanged
-hooks and optionally its verified log.
-A normal log at the configured location must allow reinstallation for
-the same root.
-Retain it separately or safely reuse it.
-Never take over an unverified directory or install services as a side
-effect of installing Python software.
+- **Worktrees.** `work --list` reads Git's registrations.
+  A linked checkout occupies the original's position in the project
+  hierarchy after Steward verifies the registration and backlink.
+  From the original, `work TASK` creates an ignored checkout on
+  `work/ID/TASK` at the publication commit.
+  Removal requires the same owner, registration, path and branch,
+  no outstanding files or commits, and leaves the branch intact.
+  The launcher that created an external checkout manages its removal.
+- **Checkpoints.** `lock` requires a clean original root and clean
+  declared repositories at their publication revisions.
+  The version 1 JSON file `steward.lock` maps relative independent
+  checkout paths to full commit IDs under `revisions`.
+  The root's own commit records the lock.
+  Keep the repositories and research data available separately.
+- **Restoration.** `sync` previews missing repositories.
+  `--locked` reads membership and pins from the clean root HEAD,
+  including a detached tag, then checks each child's pinned revision.
+  Verify all known destinations before `--apply` retrieves anything.
+  Leave existing work in place and review newly discovered sources
+  separately.
+- **Refresh.** A scheduler can run `steward --root PATH build`.
+  The `macos` commands simulate a job.
+  Apart from `preview`, they require `STEWARD_SIMULATION` pointing
+  to a private directory outside the workspace.
+  A simulated tick can update the test workspace.
+  It never registers a login job or edits a hook.
 
 ## One lab, three repositories
 
