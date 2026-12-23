@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .files import Error, absolute, directory, info, regular
+from .history import Tree
 from .marker import MARKER, marker, name
 
 
@@ -59,6 +60,8 @@ class Record:
     path: Path
     data: dict
     parent: str | None
+    tree: Tree | None = None
+    branch: str | None = None
 
     @property
     def id(self):

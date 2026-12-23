@@ -136,3 +136,26 @@ files, including drafts.
 At each marker the local reader inspects only the immediate child
 container, skipping unmarked entries, dot directories and duplicate
 linked worktrees.
+
+What did our collaborators record?
+For this we read the marker and layout directly from the selected Git
+commit.
+Switching branches, staging a correction or removing a marker locally
+should leave the published result reproducible.
+For efficiency, pin each repository once per invocation.
+Stream `git ls-tree -rz <commit>`, grouping marker paths by parent and
+retaining the information needed to check links, containers and
+repository boundaries.
+A bulk reader such as `git cat-file --batch` avoids starting a Git
+process per project.
+Parse NUL-terminated paths and byte lengths, validate only the
+selected markers and convert paths to scope-relative form for display.
+
+A read must be local and free of side effects.
+Reject links on project paths, skip Git links and disable optional Git
+writes, lazy fetch, replacement objects and hooks.
+Repository scripts never run as part of a read.
+
+One repository may advance while we read another.
+The revisions describe what we observed.
+Reproducing that selection on another machine requires a checkpoint.

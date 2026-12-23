@@ -32,6 +32,22 @@ class Discovery(Case):
         write(file, 'review_limit=2\ndaily_at="08:00"')
         self.assertEqual(config(file)["review_limit"], 2)
 
+    def test_snapshot(self):
+        self.use_package()
+        from steward.history import History, MissingRef
+
+        self.core()
+        history = History()
+        before = history.tree(self.lab, "main")
+        write(self.flow / MARKER, 'id="revised"')
+        self.commit(self.lab)
+        self.assertIs(before, history.tree(self.lab, "main"))
+        self.assertEqual(before.read(self.flow)["id"], "flow")
+        after = History().tree(self.lab, "main")
+        self.assertEqual(after.read(self.flow)["id"], "revised")
+        with self.assertRaises(MissingRef):
+            history.tree(self.lab, "absent")
+
     def test_local_tree(self):
         self.use_package()
         from steward.core import Records, locate
