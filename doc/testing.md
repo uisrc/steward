@@ -66,12 +66,10 @@ unverified.
 
 ## Check the distribution
 
-Use a disposable copy of a clean checkout with setuptools, wheel
-and setuptools-scm available to the build interpreter.
-The package takes its version from Git.
-A source tree without Git metadata or package metadata uses
-`0.1.0.dev0`.
-Build the distributions in a new output directory.
+Use a disposable, clean checkout with setuptools and wheel available
+to the build interpreter. Build into a new directory.
+Keep the output path in a variable since the build backend may
+change `sys.argv`.
 
 ```sh
 root="$PWD"
@@ -85,7 +83,11 @@ build_sdist(dest)' "$tmp/dist"
 set -- "$tmp"/dist/*.whl
 wheel="$1"
 tar -xzf "$tmp"/dist/*.tar.gz -C "$tmp"
-(cd "$tmp"/steward-*/ && pytest)
+(
+  cd "$tmp"/steward-*/
+  ./bin/steward --version
+  pytest
+)
 ```
 
 Install the wheel offline and run the checks from outside the source
@@ -126,7 +128,7 @@ source files.
 
 From the checkout used for the build, pass the absolute wheel path
 from the distribution check.
-Use a build interpreter with setuptools and setuptools-scm available.
+Use a build interpreter with setuptools and wheel available.
 The disposable environments use system site packages for offline
 editable builds.
 
@@ -139,5 +141,8 @@ STEWARD_TEST_UV=1 pytest test/installation.py
 Run the last command when uv is available.
 These checks install into a temporary research workspace and its
 nested environment.
-They verify the imported path, a live editable change and the
-integrity of the launcher, activation script and parent Git index.
+A wheel installed into `mod/` keeps its version even in another
+Git repository.
+For an editable installation we change a tracked file after the
+install and check that the command and module both report the change.
+The launcher, activation script and parent Git index must stay intact.

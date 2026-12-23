@@ -69,7 +69,10 @@ class Manual(Case):
     def test_quick_start(self):
         guide, start, publish, check = examples("quickstart", "sh")
         question, = examples("quickstart", "toml")
-        self.assertIn(MARKER, self.shell(self.base, guide, from_source=True))
+        output = self.shell(self.base, guide, from_source=True)
+        self.assertEqual(output.splitlines()[0],
+                         self.cli("--version", cwd=self.base).strip())
+        self.assertIn(MARKER, output)
         self.assertIn("flow draft", self.shell(self.base, start))
         flow = self.base / "flux-example/flow"
         marker = flow / MARKER

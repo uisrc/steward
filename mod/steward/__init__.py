@@ -14,3 +14,10 @@
 
 
 """Read and publish research records from local histories."""
+
+
+def __getattr__(name):
+    if name == "__version__":
+        from ._version import __version__
+        return __version__
+    raise AttributeError(name)

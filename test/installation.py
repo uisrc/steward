@@ -87,10 +87,19 @@ class Installations(Workspace):
         self.git("commit", "-qm", "Record workspace")
         index = self.git("ls-files", "--stage")
         child = self.root / "pro/steward"
+        wheel_version = self.wheel.name.split("-")[1]
+        target = self.root / "mod"
+        self.command(*install, "--target", target, self.wheel)
+        actual = self.command(python, "-S", "-m", "steward", "--version",
+                              env=dict(self.env, PYTHONPATH=str(target)))
+        self.assertEqual(actual, f"steward {wheel_version}")
+
         self.command(*install, self.wheel)
         module = [python, "-I", "-B", "-m", "steward"]
         origin = [python, "-I", "-B", "-c", "import steward; print(steward.__file__)"]
         self.assertTrue(Path(self.command(*origin)).is_relative_to(folder))
+        self.assertEqual(self.command(installed, "--version"),
+                         f"steward {wheel_version}")
         fixed = self.command(installed, "guide")
         self.assertEqual(fixed, self.command(*module, "guide"))
         self.command(installed, "build")
@@ -111,7 +120,7 @@ class Installations(Workspace):
 
         copy_source(child)
         self.git("init", "-q", "--template=", "-b", "main", cwd=child)
-        self.git("add", ".steward.toml", cwd=child)
+        self.git("add", ".steward.toml", "mod/steward/data/guide.md", cwd=child)
         self.git("commit", "-qm", "Software", cwd=child)
         launcher = child / "bin/steward"
         source_bin = snapshot(child / "bin")
@@ -120,9 +129,18 @@ class Installations(Workspace):
         guide.write_text("checkout only\n")
         self.assertEqual(self.command(launcher, "guide"), "checkout only")
         self.assertEqual(self.command(installed, "guide"), fixed)
+        self.git("commit", "-qam", "Customize the guide", cwd=child)
+        clean = self.command(launcher, "--version")
+        self.assertFalse(clean.endswith(".dirty"))
         self.command(*install, "-e", "./pro/steward")
         self.assertTrue(Path(self.command(*origin)).is_relative_to(child / "mod"))
+        self.assertEqual(self.command(installed, "--version"), clean)
+        self.assertEqual(self.command(*module, "--version"), clean)
         guide.write_text("changed after install\n")
+        version = clean + ".dirty"
+        self.assertEqual(self.command(launcher, "--version"), version)
+        self.assertEqual(self.command(installed, "--version"), version)
+        self.assertEqual(self.command(*module, "--version"), version)
         self.assertEqual(self.command(installed, "guide"), "changed after install")
         self.assertEqual(self.command(*module, "guide"), "changed after install")
         self.assertEqual(self.command(launcher, "guide"), "changed after install")

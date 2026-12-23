@@ -540,6 +540,7 @@ developer `AGENTS.md`.
 | Location | Responsibility |
 | --- | --- |
 | `bin/steward` | Run the adjacent source package without installation |
+| `mod/steward/_version.py` | Software version for the command, manual and distributions |
 | `mod/steward/cli.py` | Parse commands and options, report errors, dispatch |
 | `mod/steward/core.py`, `marker.py`, `ancestry.py`, `history.py` | Scope, schema, preferences and Git snapshots |
 | `mod/steward/review.py` | Public records, review text, HTML, Markdown and publication |

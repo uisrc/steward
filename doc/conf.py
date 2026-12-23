@@ -15,7 +15,10 @@ import sys
 project = 'Steward'
 copyright = '2026, Chi-kwan Chan'
 author = 'Chi-kwan Chan'
-release = '0.1.0-dev'
+launcher = Path(__file__).resolve().parents[1] / 'bin/steward'
+release = subprocess.check_output(
+    [sys.executable, '-I', '-S', str(launcher), '--version'], text=True,
+).strip().removeprefix('steward ')
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
@@ -41,7 +44,6 @@ def command_reference(app, docname, source):
         return
 
     root = Path(app.srcdir).parent
-    launcher = root / 'bin/steward'
     app.env.note_dependency(str(launcher))
     app.env.note_dependency(str(root / 'mod/steward/cli.py'))
 

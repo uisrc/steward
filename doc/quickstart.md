@@ -11,6 +11,7 @@ example. Otherwise, from the software checkout, run
 
 ```sh
 export PATH="$PWD/bin:$PATH"
+steward --version
 steward guide
 ```
 

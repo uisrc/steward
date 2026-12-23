@@ -15,6 +15,7 @@
 
 """Check both entry points in a fresh installation outside the source."""
 
+from importlib.metadata import version
 import os
 import subprocess
 import sys
@@ -36,6 +37,11 @@ class Distribution(Case):
                 cwd=self.lab, env=self.env, text=True)
 
         self.cli("init", "lab", "--agents", cwd=self.base)
+        expected = version("steward")
+        self.assertEqual(steward.__version__, expected)
+        self.assertEqual(self.cli("--version"), f"steward {expected}\n")
+        self.assertEqual(module("--version"), self.cli("--version"))
+
         self.assertEqual(self.cli("--help"), module("--help"))
         self.assertEqual(self.cli("guide"), module("guide"))
         self.assertEqual((self.lab / "AGENTS.md").read_text(),

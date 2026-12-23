@@ -30,11 +30,17 @@ class Parser(argparse.ArgumentParser):
     def __init__(self, **options):
         super().__init__(allow_abbrev=False, **options)
 
+    @property
+    def version(self):
+        from . import __version__
+        return f"%(prog)s {__version__}"
+
 
 def parse(argv):
     parser = Parser(prog="steward",
                     description="Review local projects and committed results. "
                     "Omit the command for a Markdown overview.")
+    parser.add_argument("--version", action="version")
     parser.add_argument("--root", metavar="PATH")
     parser.add_argument("--refresh", metavar="PATH")
     previews = parser.add_mutually_exclusive_group()
