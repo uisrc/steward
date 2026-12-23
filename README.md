@@ -1,4 +1,4 @@
-# Steward
+# Steward AI Project Manager
 
 Steward helps researchers and agents organize work in ordinary
 directories.
