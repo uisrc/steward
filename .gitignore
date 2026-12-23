@@ -1,5 +1,8 @@
 *
 !*/
+!/bin/steward
+!/LICENSE
+!/MANIFEST.in
 
 !*.*py
 !*.*ml
