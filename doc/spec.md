@@ -440,6 +440,9 @@ committed marker on the selected branch.
 unlinked projects, repositories, folders and Markdown files.
 It never writes.
 
+`init PATH --from-state` reads the marked review in `research/STATE.md`.
+Require an explicit end marker and preserve the original note.
+
 **External checkouts.**
 `work --list` lists the selected repository's Git worktrees with
 paths, revisions and branches or detached status.

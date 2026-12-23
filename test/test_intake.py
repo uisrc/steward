@@ -15,10 +15,38 @@
 
 import tomllib
 
-from fixture import Case, MARKER
+from fixture import Case, MARKER, write
+
+HANDOFF = '''
+# aperture | Angular diameter
+2026-12-22 · archived
+Question: Which estimator?
+Finding: The minimum
+   is broad.
+Next: Repeat fits.
+Evidence: See results/log
+Profile: CK
+Related: @flow @lab
+<!-- end review -->
+Private tail
+'''
 
 
 class Intake(Case):
+    def test_state(self):
+        self.lab.mkdir()
+        note = self.lab / "research/STATE.md"
+        for bad in (HANDOFF.replace("archived", "unknown"),
+                    HANDOFF.replace("Next:", "Question:"),
+                    HANDOFF.replace("-12-", "-13-"), "# plain"):
+            write(note, bad)
+            self.cli("init", "--from-state", code=1)
+        write(note, HANDOFF)
+        self.cli("init", "--from-state", "--workspace")
+        self.assertEqual(note.read_text(), HANDOFF)
+        self.assertIn("aperture", self.cli("status"))
+        self.assertIn("pro", self.cli("config"))
+
     def test_presets_and_literal_destinations(self):
         self.lab.mkdir()
         self.cli("init", "New work", "--attempt", "--workspace", code=2)

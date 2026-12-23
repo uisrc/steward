@@ -17,8 +17,9 @@
 
 import json
 
+from . import handoff
 from .core import local
-from .files import Error, absolute, vacant
+from .files import Error, absolute, directory, vacant
 from .marker import MARKER, identifier, marker, slug
 
 
@@ -35,6 +36,12 @@ def init(args):
     target = path / MARKER
     vacant(target)
     data = dict(id=slug(path.name), title=path.name, status="idea")
+    if args.from_state:
+        note = path / "research" / "STATE.md"
+        directory(note.parent)
+        data = handoff.read(note)
+        if not data:
+            raise Error(f"{note}: provide a marked review section")
     if args.id is not None:
         data["id"] = args.id
     if not identifier(data["id"]):

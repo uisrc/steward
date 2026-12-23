@@ -44,6 +44,7 @@ def parse(argv):
     init = commands.add_parser("init", help="create one project marker")
     init.add_argument("path", nargs="?", default=".")
     init.add_argument("--id")
+    init.add_argument("--from-state", action="store_true")
     init.add_argument("--children-path")
     group = init.add_mutually_exclusive_group()
     presets = ("idea", "attempt", "paper", "workspace", "program", "software")
