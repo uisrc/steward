@@ -1,0 +1,30 @@
+# Designing Steward
+
+## The research problem
+
+Suppose we are writing a paper on accretion onto a black hole.
+One of our collaborators has independently calculated the mass flux
+through the horizon from the same set of simulations.
+When we plot the two sets of measurements together, we find that they
+agree quite well except on the coarsest grid.
+
+We could, of course, repeat the simulations at higher resolution.
+Before spending the computing time, however, we would like to know
+whether the two routines integrate the flux over the same surface.
+In the meantime, it would be useful to see how the difference between
+the two estimates varies with grid spacing.
+We could ask two AI agents to look into these questions independently.
+
+A few months later, when we use the same method in a second paper, we
+may remember quite well how we calculated the flux.
+Are we going to remember which runs we compared, or why we decided to
+leave the coarsest grid out of the fit?
+More importantly, does the same argument apply to the new calculation?
+
+What we would like to keep with the calculation is a short account of
+the question, what we learnt and where to find the evidence.
+In Steward this account goes in `.steward.toml`.
+A colleague can follow the references to the run IDs, scripts and
+figures, all in the formats we normally use.
+Git lets us go back to the account we had when we wrote the first
+paper.
