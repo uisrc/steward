@@ -98,7 +98,7 @@ class Manual(Case):
         self.assertIn(original, self.cli("show", "flow", cwd=flow))
 
     def test_marker_and_handoff(self):
-        minimum, = examples("spec", "toml")
+        minimum, _ = examples("spec", "toml")
         note, = examples("spec", "md")
         self.repo(self.lab)
         write(self.lab / MARKER, minimum)
@@ -115,3 +115,23 @@ class Manual(Case):
         body = self.cli("show", "flow")
         self.assertIn("Finding: Two estimates disagree.", body)
         self.assertNotIn("Detailed notes", body)
+
+    def test_attempt_records(self):
+        start, = examples("spec", "sh")
+        _, attempt = examples("spec", "toml")
+        self.shell(self.base, start)
+        parent = self.base / "flux"
+        self.repo(parent)
+        self.assertIn("flux-02 draft", self.cli("status", cwd=parent))
+        path = parent / "pro/attempt-01"
+        self.assertEqual(tomllib.loads((path / MARKER).read_text())["id"],
+                         tomllib.loads(attempt)["id"])
+        write(path / MARKER, attempt)
+        write(path / "RESULT.md", "Private measurements\n")
+        self.commit(parent)
+        self.assertNotIn("flux-01", self.cli("review", cwd=parent))
+        review = self.cli("review", "--all", cwd=parent)
+        self.assertIn(tomllib.loads(attempt)["finding"], review)
+        self.assertIn("Evidence: RESULT.md", review)
+        self.assertNotIn("Private measurements", review)
+        self.assertNotIn("model-a", review)

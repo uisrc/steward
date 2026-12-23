@@ -479,7 +479,7 @@ They work outside a project and before Git setup.
 - `steward guide --agents` prints the reusable `AGENTS.md` verbatim.
   Explain the marker, basic commands and how to continue from ordinary
   files if the CLI is unavailable. Cover roles, evidence, permissions,
-  [prompt records](#prompt-records), attempts
+  [prompt records](#prompt-records), [attempts](#multiple-attempts)
   and handoff. Use `RESULT.md` for new reports. Existing evidence
   paths remain valid as written.
 
@@ -602,3 +602,67 @@ Initializing a project leaves any supplied prompt intact.
   allowed edits. Never write through a symlink. Apply these rules to
   both
   logs. Review before sharing. Git readers can see committed files.
+
+### Multiple attempts
+
+An attempt is an ordinary child project with its own stable ID.
+The parent records the question, shared inputs and comparison.
+Give each run worth citing a separate child, including a retry.
+A small check that needs no separate record can stay in the project.
+
+For example, prepare two records in a new comparison directory.
+
+```sh
+steward init flux --program
+cd flux
+steward init pro/attempt-01 --id flux-01 --attempt --agents
+steward init pro/attempt-02 --id flux-02 --attempt --agents
+```
+
+Only `.steward.toml` is required.
+`--attempt` selects a flat layout and `--agents` adds the general guide.
+The remaining files are a convention.
+Steward never creates or executes an assignment, selects a model or
+scores a result.
+
+| File | Who prepares it and when |
+| --- | --- |
+| `AGENTS.md` | The owner reviews the general guide and adapts the working rules for the inputs and permissions of this attempt. |
+| `PROMPT.md` | The integrator saves the assignment, allowed inputs, budget, stopping rule and deliverables. For a controlled comparison, freeze one copy in the parent and give each attempt an identical copy. |
+| `RESULT.md` | The contributor records the outcome, the starting revision or input identifiers, commands, tests, time and cost when known, interventions, failures, uncertainty and artifact locations. Preserve incomplete attempts too. |
+
+Keep the first submission intact.
+Record the evaluator's observations separately in the parent.
+When approved, summarize each attempt in its marker and point to the
+report.
+For example, a completed attempt might have this marker.
+
+```toml
+id = "flux-01"
+title = "Flux convergence, attempt 01"
+status = "done"
+question = "Does the measured flux converge?"
+finding = "The two finest grids agree within one percent."
+evidence = "RESULT.md"
+
+[agent]
+platform = "Codex"
+model = "model-a"
+reasoning_effort = "medium"
+prompt = "PROMPT.md"
+budget_minutes = 60
+```
+
+The optional `[agent]` table records observed model and effort labels.
+Use `"unknown"` for unverified settings and record requested values
+separately.
+These notes neither configure the session nor appear in generated views.
+
+Once authorized, the integrator commits the approved records on the
+publication branch of the parent's repository.
+From the parent, `steward review --all` includes visible completed
+attempts.
+Plain `review` omits `done`.
+Reviews contain summaries and revisions.
+Follow the evidence paths when
+[comparing runs](design.md#comparing-models-and-reasoning-levels).

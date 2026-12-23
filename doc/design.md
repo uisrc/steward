@@ -337,6 +337,59 @@ directory.
 `init --agents` copies the same template.
 For an existing project, we can merge the relevant instructions by hand.
 
+### Preparing an attempt
+
+A worktree gives us a place to edit, but we may want to cite the
+result long after the worktree is gone.
+An [attempt](spec.md#multiple-attempts) is an ordinary child project
+in which we keep that record.
+The parent can cite both attempts even if one fails.
+
+With `steward init PATH --attempt --agents` we get a marker and a guide.
+We still need to supply the actual assignment.
+For example, we might tell the agent
+
+> Read `AGENTS.md` and carry out the assignment in `PROMPT.md`.
+> This is a frozen comparison.
+> Return the artifacts and `RESULT.md`.
+
+For a session without access to the directory, supply only the
+approved files.
+The integrator keeps the returned artifacts and report with the attempt.
+
+### Comparing models and reasoning levels
+
+Suppose we would like to know whether additional reasoning time helps
+a model diagnose the flux discrepancy.
+We could give the same model the same problem at two effort settings.
+If we also change the model, the comparison tells us about the two
+configurations as a whole.
+Even the same effort label may mean different things for different
+models.
+
+Before starting, agree on the question, permitted inputs and tools,
+budget, stopping rule, repeats, tests and scoring.
+The parent can record these in `PROTOCOL.md` with revisions or
+checksums for the prompt, guide, inputs and tests.
+The evaluator keeps the held-out tests.
+
+For a blind run each agent needs a fresh session and a separate
+directory or clone containing only approved inputs.
+Worktrees share history and refs.
+Check the guide for references to excluded material before freezing it.
+The launcher records the model and effort requested and any difference
+from what the agent reports.
+For blind scoring the evaluator sees only neutral IDs until the scores
+are fixed.
+
+Apply the same frozen tests to the first submission from each attempt.
+Record its revision or checksum, score, resource use, deviations,
+timeouts and failures.
+Repeat each condition before generalizing.
+The integrator compares the evidence and the researcher decides what
+to adopt.
+The parent records that decision and the supporting attempt IDs.
+
 ## Add capabilities in response to use
 
 ### Collaboration
