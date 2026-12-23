@@ -74,4 +74,5 @@ committed question.
 The Markdown overview in `README.md` links to the project and the
 dashboard.
 
+The [examples](use.md) show how to use these records in a review.
 The [command reference](commands.md) gives the syntax for each command.

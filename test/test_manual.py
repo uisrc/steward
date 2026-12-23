@@ -97,6 +97,46 @@ class Manual(Case):
         self.assertIn(edit, self.cli("--head", "show", "flow", cwd=flow))
         self.assertIn(original, self.cli("show", "flow", cwd=flow))
 
+    def test_resume_and_compare(self):
+        resume, review, start, compare = examples("use", "sh")
+        result, = examples("use", "toml")
+        question, = examples("quickstart", "toml")
+        prompt, = examples("design", "md")
+        self.repo(self.flow)
+        marker = self.flow / MARKER
+        write(marker, 'id = "flow"\n' + question)
+        self.commit(self.flow)
+        self.assertIn(tomllib.loads(question)["question"],
+                      self.shell(self.flow, resume))
+        write(marker, marker.read_text() + 'status = "waiting"\n' + result)
+        write(self.flow / "research/flux.md", "Compare runs A and B.\n")
+        rev = self.commit(self.flow)
+        request = self.shell(self.flow, review)
+        self.assertIn(rev, request)
+        for field in tomllib.loads(result).values():
+            self.assertIn(field, request)
+
+        self.shell(self.flow, start)
+        guide = self.cli("guide", "--agents", cwd=self.flow)
+        for name in ("a", "b"):
+            path = self.flow / name
+            self.assertEqual((path / "AGENTS.md").read_text(), guide)
+            write(path / "PROMPT.md", prompt)
+            write(path / "RESULT.md", "Private report\n")
+            marker = path / MARKER
+            write(marker, marker.read_text().replace('"idea"', '"done"'))
+        self.commit(self.flow)
+        report = self.shell(self.flow, compare)
+        page = (self.flow / "index.html").read_text()
+        rows = dashboard(page)["rows"]
+        self.assertEqual([r["id"] for r in rows], ["flow", "flow-a", "flow-b"])
+        self.assertEqual(self.ids("list", cwd=self.flow), ["flow"])
+        for name in ("a", "b"):
+            self.assertIn(f"# flow-{name} |", report)
+            self.assertEqual((self.flow / name / "PROMPT.md").read_text(), prompt)
+        for private in ("Private report", "Exclude the coarse grid"):
+            self.assertNotIn(private, report + page)
+
     def test_marker_and_handoff(self):
         minimum, _ = examples("spec", "toml")
         note, = examples("spec", "md")

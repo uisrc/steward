@@ -337,6 +337,40 @@ directory.
 `init --agents` copies the same template.
 For an existing project, we can merge the relevant instructions by hand.
 
+### Recording the request
+
+Did we ask the agent to exclude the coarse grid, or did it decide to
+do so on its own?
+Keeping the request in `PROMPT.md` and the outcome in `RESULT.md` lets
+us tell the difference.
+For example, after a request and a correction the
+[prompt record](spec.md#prompt-records) might read
+
+```md
+## 1. Request
+
+Compare flux at all three resolutions.
+
+## 2. Correction
+
+Exclude the coarse grid from the fit.
+Still show it in the plot.
+```
+
+On resuming, the agent applies the correction to the original request.
+There is no need to maintain a second copy of the current assignment.
+A supplied prompt stays at the top, followed by material changes in
+order.
+A simple "continue" adds nothing to the record.
+
+The agent can record only the requests it receives.
+For exact replay, the launcher can preserve the approved inputs and
+messages separately.
+Private logs need to stay out of shared packages.
+For a frozen comparison, subsequent directions belong in `RESULT.md`
+so we can still verify the original prompt and identify interventions
+that affect the comparison.
+
 ### Preparing an attempt
 
 A worktree gives us a place to edit, but we may want to cite the
