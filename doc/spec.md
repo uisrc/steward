@@ -128,6 +128,8 @@ code or retrieve data.
 `init PATH` and `scan PATH` take literal filesystem destinations or
 sources relative to the working directory.
 They skip scope discovery and reject `--root`.
+`add SOURCE` resolves a file or folder from the working directory
+and places the result under the **scope**.
 
 ### Preferences
 
@@ -466,6 +468,13 @@ committed marker on the selected branch.
 **Intake.** `scan PATH` inventories the immediate nonhidden,
 unlinked projects, repositories, folders and Markdown files.
 It never writes.
+`add SOURCE [--id ID] [--apply]` creates a child under the scope's
+child container.
+Preview by default.
+Identify the mode, source kind, ID and destination.
+For independent histories show the parent declaration and ignore
+rule.
+Only `--apply` may copy or create files.
 
 For new-child intake, check both possible owners of the
 **destination**, its parent and grandparent.
@@ -479,8 +488,46 @@ This check protects paths without expanding the scope of a view.
 
 Reject intake into any reserved slot, even for a matching ID or URL.
 
-`init PATH --from-state` reads the marked review in `research/STATE.md`.
-Require an explicit end marker and preserve the original note.
+- An existing local path takes precedence. Accept Markdown, an ordinary
+  directory or a trusted standalone Git checkout. Otherwise accept a
+  valid new project ID.
+- Prefer an existing marker ID. Otherwise use a handoff ID or derive a
+  slug from the source basename without `.md` or `.git`. An explicit ID
+  may override a draft suggestion. It must match any existing marker.
+- Preserve the original. Include working files and history when copying
+  a local checkout. Reject nested repositories, linked checkouts,
+  external
+  links, duplicate local IDs and occupied destinations. Validate the
+  staged copy under the workspace before renaming it into place. Leave
+  membership and Git staging to the owner.
+- Copy a handoff byte for byte to `research/handoff/` under its original
+  name. An ordinary Markdown
+  file seeds only a title from its filename stem and a slug, with status
+  `idea`. A marked file can also seed the following draft fields.
+
+```md
+# flow | Flux through the horizon
+2026-12-22 · waiting
+Question: Does the flux converge?
+Finding: Two estimates disagree.
+Next: Halve the spacing.
+Evidence: See research/flux.md.
+Related: @solver
+<!-- end review -->
+Detailed notes stay in the copy only.
+```
+
+Require the first nonblank header and exact end line shown above for
+structured import.
+Read optional date and state together, accepting all six states.
+Fold continuation lines until the next label, heading or end.
+Map the four summary labels to their lower-case fields, `Related` to
+`relations.related` and `Profile` to initials.
+Reject repeated recognized labels and invalid marked dates or
+states.
+Never interpret the tail.
+`init PATH --from-state` uses the same rules on `research/STATE.md`,
+requires a marked source and preserves the note.
 
 **External checkouts.**
 `work --list` lists the selected repository's Git worktrees with

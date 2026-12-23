@@ -15,10 +15,46 @@
 
 """Distinguish physical destinations from the project selected for a view."""
 
-from fixture import Case, LAB, MARKER, dashboard, write
+from fixture import Case, FLOW, LAB, MARKER, dashboard, write
 
 
 class Boundaries(Case):
+    def source(self, key):
+        path = self.base / key
+        self.repo(path)
+        write(path / MARKER, f'id="{key}"\nfinding="Incoming record"\n')
+        self.commit(path)
+        return path
+
+    def test_draft_on_container(self):
+        self.core()
+        source = self.source("solver")
+        container = self.lab / "pro"
+        write(container / MARKER, 'id="draft"')
+        write(self.lab / MARKER, LAB + "[children.solver]\n")
+        self.cli("add", source, cwd=container, active=container, code=1)
+        self.commit(self.lab)
+        write(self.lab / MARKER, LAB)
+        self.git(self.lab, "add", MARKER)
+        for flags in ([], ["--apply"]):
+            self.cli("--root", container, "add", source, *flags, code=1)
+            self.assertIn("reserved", self.err)
+        self.assertFalse(self.solver.exists())
+        self.assertNotIn("Incoming record", self.cli("html"))
+        self.cli("add", "sibling", "--apply", cwd=container)
+        self.assertTrue((container / "sibling" / MARKER).is_file())
+
+    def test_case_comparison(self):
+        self.core()
+        write(self.lab / MARKER, LAB + "[children.Solver]\n")
+        self.commit(self.lab)
+        probe = self.lab / "pro/Flow"
+        aliases = probe.exists() and probe.samefile(self.flow)
+        for flags in ([], ["--apply"]):
+            self.cli("add", "solver", *flags, code=int(aliases))
+        self.assertEqual(self.solver.exists(), not aliases)
+        self.assertFalse((self.lab / "pro/Solver").exists())
+
     def test_unrelated_outer_branch(self):
         self.repo(self.lab, branch="misc")
         write(self.lab / "notes", "Unrelated repository")
@@ -59,3 +95,17 @@ class Boundaries(Case):
         self.commit(self.lab)
         data = dashboard(self.cli("html"))
         self.assertEqual([r["id"] for r in data["rows"]], ["lab"])
+
+    def test_explicit_alias_cannot_hide_committed_parent(self):
+        self.core()
+        alias = self.lab / "pro/FLOW"
+        write(self.flow / MARKER, 'id="flow"\n[children.dish]\n')
+        self.commit(self.lab)
+        write(self.flow / MARKER, FLOW)
+        if not alias.exists():
+            write(alias / MARKER, 'id="separate"')
+            self.cli("--root", alias, "add", "dish", "--apply")
+            self.assertTrue((alias / "dish" / MARKER).is_file())
+        else:
+            self.cli("--root", alias, "add", "dish", "--apply", code=1)
+        self.assertFalse((self.flow / "dish").exists())

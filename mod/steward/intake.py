@@ -17,14 +17,17 @@
 
 import json
 import os
+import shutil
 import stat
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import handoff
-from .core import local
+from .core import Records, local
 from .files import Error, absolute, directory, info, regular, vacant
 from .history import git
 from .marker import MARKER, identifier, marker, slug
+from .ownership import check_owner, reserved, same_slot
 
 
 def encode(data, path):
@@ -125,3 +128,114 @@ def kind_of(source):
     elif identifier(source):
         return "idea", None
     raise Error(f"{source}: use Markdown, a directory or new ID")
+
+
+def attachment(path, source, owner):
+    folder = path / "research" / "handoff"
+    check_owner(folder, owner)
+    dest = folder / source.name
+    vacant(dest)
+    return dest
+
+
+def hand_over(path, source, owner):
+    dest = attachment(path, source, owner)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as src, dest.open("xb") as dst:
+        shutil.copyfileobj(src, dst)
+
+
+def check_ids(path, existing, data=None):
+    projects = Records()
+    projects.discover(path, data=data)
+    for ident in projects.ids.keys() & existing.keys():
+        raise Error(f"{path}: duplicate ID {ident} at {existing[ident]}")
+
+
+def check_slot(base, ident, slots):
+    if not identifier(ident):
+        raise Error("Choose a valid project --id")
+    dest = base / ident
+    if any(same_slot(dest, slot) for slot in slots):
+        raise Error(f"{dest}: reserved checkout, use sync or restore it")
+    vacant(dest)
+    return dest
+
+
+def declaration(scope, dest, source):
+    path = dest.relative_to(scope.repo or scope.path)
+    print(f"[children.{dest.name}]")
+    if source:
+        print("git =", json.dumps(source, ensure_ascii=False))
+    print(f"Ignore /{path}/ in the owning repository.")
+
+
+#==============================================================================
+def add(scope, args):
+    scope.require_active(scope.paths)
+    kind, source = kind_of(args.source)
+    mode = "Apply" if args.apply else "Preview"
+    base = scope.path / local(scope.path)["children_path"]
+    slots = reserved(scope, base, scope.repo)
+    title = args.source.rstrip("/").split("/")[-1].split(":")[-1]
+    suggestion = None
+    existing = None
+    if source:
+        if kind == "Markdown":
+            title = source.stem
+            suggestion = handoff.read(source)
+        else:
+            title = source.name
+            existing = local(source)
+    title = title.removesuffix(".git")
+    suggestion = existing or suggestion or dict(
+        id=args.source if kind == "idea" else slug(title),
+        title=title, status="idea")
+    ident = args.id if args.id is not None else suggestion["id"]
+    dest = check_slot(base, ident, slots)
+    if existing and existing["id"] != ident:
+        raise Error(f"{source}: --id must match the existing marker")
+    workspace = Records()
+    workspace.discover(scope.paths[-1])
+    ids = workspace.ids
+    if scope.path not in workspace.rows:
+        ids.update(scope.local_records().ids)
+    if ident in ids:
+        raise Error(f"{dest}: duplicate ID {ident} at {ids[ident]}")
+    if kind in ("folder", "repository"):
+        if scope.path.is_relative_to(source):
+            raise Error(f"{source}: cannot copy into its own subtree")
+        validate_copy(source)
+        proposed = existing or dict(id=ident, children_path=".")
+        check_ids(source, ids, data=proposed)
+    suggestion["id"] = ident
+    if not existing:
+        encode(suggestion, dest / MARKER)
+    print(f"{mode} add {kind} {args.source} as {ident} at {dest}")
+    if kind == "repository":
+        declaration(scope, dest, None)
+    if not args.apply:
+        return
+
+    with TemporaryDirectory(prefix=".steward-", dir=scope.path) as temp:
+        staged = Path(temp) / "project"
+        if kind in ("folder", "repository"):
+            shutil.copytree(source, staged, symlinks=True)
+        else:
+            staged.mkdir()
+        validate_copy(staged)
+        data = local(staged)
+        if data:
+            ident = data["id"]
+            dest = check_slot(base, ident, slots)
+            if args.id is not None and args.id != ident:
+                raise Error(f"{dest}: --id must match the cloned marker")
+        else:
+            (staged / MARKER).write_bytes(encode(suggestion, staged / MARKER))
+        if kind == "Markdown":
+            hand_over(staged, source, scope.repo)
+        check_ids(staged, ids)
+        check_slot(base, ident, reserved(scope, base, scope.repo))
+        base.mkdir(exist_ok=True)
+        staged.rename(dest)
+    print("Created", dest)

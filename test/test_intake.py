@@ -13,9 +13,10 @@
 # limitations under the License.
 
 
+import shutil
 import tomllib
 
-from fixture import Case, MARKER, write
+from fixture import Case, LAB, MARKER, write
 
 HANDOFF = '''
 # aperture | Angular diameter
@@ -46,6 +47,63 @@ class Intake(Case):
         self.assertEqual(note.read_text(), HANDOFF)
         self.assertIn("aperture", self.cli("status"))
         self.assertIn("pro", self.cli("config"))
+
+    def test_new_project(self):
+        self.core()
+        self.assertIn(str(self.a / "c"), self.cli("add", "c", cwd=self.a))
+        self.assertFalse((self.a / "c").exists())
+        self.cli("add", "c", "--apply", cwd=self.a)
+        self.assertIn("c draft", self.cli("status"))
+        note = self.base / "A diagnostic.md"
+        write(note, "# ignored | Raw contents")
+        self.cli("add", note, "--apply")
+        file = self.lab / "pro/a-diagnostic" / MARKER
+        data = tomllib.loads(file.read_text())
+        self.assertEqual(data, dict(id="a-diagnostic", status="idea",
+                                    title="A diagnostic"))
+
+    def test_reserved_membership(self):
+        self.portfolio()
+        shutil.rmtree(self.solver)
+        other = self.base / "alternate"
+        self.repo(other)
+        write(other / MARKER, 'id="solver"')
+        self.commit(other)
+        write(self.lab / MARKER, LAB + "[children.future]\n")
+        for src in ("solver", "future", other):
+            for flags in ([], ["--apply"]):
+                self.cli("add", src, *flags, code=1)
+                self.assertIn("reserved", self.err)
+        self.assertFalse(self.solver.exists())
+        self.assertNotIn("solver", self.cli("html"))
+
+    def test_repository(self):
+        self.core()
+        other = self.base / "alternate"
+        self.repo(other)
+        write(other / MARKER, 'id="other"')
+        rev = self.commit(other)
+        write(other / "result", "untracked")
+        target = self.lab / "pro/other"
+        self.cli("add", other, "--id", "wrong", code=1)
+        out = self.cli("add", other, "--apply")
+        self.assertIn("[children.other]", out)
+        self.assertEqual(self.git(target, "rev-parse", "HEAD"), rev)
+        self.assertEqual((target / "result").read_text(), "untracked")
+        self.assertIn("other draft", self.cli("status"))
+        self.assertNotIn("other", self.ids("list", "--all"))
+        self.assertIn("project other", self.cli("scan", self.base))
+
+    def test_unsafe_source(self):
+        self.core()
+        other = self.base / "other"
+        other.mkdir()
+        (other / "link").symlink_to(self.lab)
+        self.cli("add", other, "--apply", code=1)
+        self.assertFalse((self.lab / "pro/other").exists())
+        (other / "link").unlink()
+        self.repo(other / "nested")
+        self.cli("add", other, code=1)
 
     def test_presets_and_literal_destinations(self):
         self.lab.mkdir()

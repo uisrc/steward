@@ -54,6 +54,10 @@ def parse(argv):
                            default=".", const=layout)
     scan = commands.add_parser("scan", help="inspect one directory")
     scan.add_argument("path")
+    add = commands.add_parser("add", help="preview or import a project")
+    add.add_argument("source")
+    add.add_argument("--id")
+    add.add_argument("--apply", action="store_true")
     commands.add_parser("status", help="compare working and committed markers")
     work = commands.add_parser("work", help="inspect Git worktrees")
     mode = work.add_mutually_exclusive_group(required=True)
@@ -95,6 +99,8 @@ def run(args):
     if cmd == "scan":
         return intake.scan(args.path)
     scope = Scope(args)
+    if cmd == "add":
+        return intake.add(scope, args)
     if cmd == "status":
         return scope.status()
     if cmd == "work":
