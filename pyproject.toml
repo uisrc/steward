@@ -6,3 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "steward"
 dynamic = ["version"]
 requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["mod"]
+namespaces = false
