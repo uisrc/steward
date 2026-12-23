@@ -229,3 +229,17 @@ dashboard and copied reviews.
 Authors still need to check the prose for sensitive information.
 Anyone with the HTML file can read all the rows it contains,
 regardless of the current filter.
+
+### Separate rendering from replacement
+
+A renderer can return a string to the terminal, a test or the publisher.
+Only the publisher needs to choose paths, check ownership and replace
+changed files.
+There is an important difference between an empty selection and a
+failed read.
+Withdrawing the last public record should clear the dashboard.
+Mistyping a branch name should leave it intact.
+
+A self-contained HTML file lets us search, inspect a result and
+preview a review without a server or network connection.
+Stable IDs keep links usable as we sort the rows.

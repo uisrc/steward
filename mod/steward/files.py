@@ -15,8 +15,10 @@
 
 """Check local paths before reading or replacing files."""
 
+import os
 import stat
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 
 class Error(Exception):
@@ -73,3 +75,18 @@ def regular(path, *, single=False):
 def vacant(path):
     if info(path) is not None:
         raise Error(f"{path}: occupied, move it aside or choose another path")
+
+
+def replace(changes):
+    """Stage all bytes before replacing any destination."""
+    staged = {}
+    try:
+        for path, data in changes.items():
+            with NamedTemporaryFile(dir=path.parent, delete=False) as f:
+                staged[path] = Path(f.name)
+                f.write(data)
+        for path, temp in staged.items():
+            os.replace(temp, path)
+    finally:
+        for temp in staged.values():
+            temp.unlink(missing_ok=True)

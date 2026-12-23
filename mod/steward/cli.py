@@ -35,6 +35,7 @@ def parse(argv):
                     description="Review local projects and committed results. "
                     "Omit the command for a Markdown overview.")
     parser.add_argument("--root", metavar="PATH")
+    parser.add_argument("--refresh", metavar="PATH")
     previews = parser.add_mutually_exclusive_group()
     previews.add_argument("--head", action="store_true")
     previews.add_argument("--branch", metavar="NAME")
@@ -66,7 +67,12 @@ def parse(argv):
         for key in ("all", "active", "archive"):
             filters.add_argument("--" + key, action="store_const",
                                  dest="group", const=key)
+    commands.add_parser("build", help="update managed views in the scope")
     args = parser.parse_args(argv)
+    if args.refresh is not None:
+        if args.root is not None or args.command:
+            parser.error("--refresh PATH takes no command or --root")
+        args.root, args.command = args.refresh, "build"
     literal = ("init", "scan")
     if args.root is not None and args.command in literal:
         parser.error(f"--root is not used by {args.command}")
@@ -104,6 +110,8 @@ def run(args):
     elif cmd == "html":
         selected = review.select(rows, args.group or "all")
         print(review.dashboard(selected, profile, instruction), end="")
+    elif cmd == "build":
+        review.build(scope.path, rows, profile, instruction)
     else:
         print(review.markdown(rows), end="")
 

@@ -37,6 +37,7 @@ class Collaboration(Case):
         self.commit(self.lab)
         self.assertIn(trial, self.cli("show", "solver", cwd=self.solver))
         self.assertEqual(self.ids("list", "--all"), ["lab"])
+        self.cli("build", cwd=self.solver, active=self.lab, code=1)
 
     def test_missing_parent_marker_and_branch(self):
         self.portfolio()
