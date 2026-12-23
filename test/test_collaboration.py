@@ -123,6 +123,33 @@ url="https://example.invalid/"
         self.commit(self.profile)
         self.cli("build", code=1)
 
+    def test_external_worktree(self):
+        self.portfolio()
+        target = self.base / "external trial"
+        self.git(self.solver, "worktree", "add", "--detach", target, self.s)
+        index = self.solver / ".git/index"
+        original = index.read_bytes()
+        self.assertIn(self.s, self.cli("show", "solver", cwd=target,
+                                       active=self.lab))
+        self.assertIn("up to 2", self.cli("review", cwd=target))
+        self.assertIn(str(target), self.cli("work", "--list", cwd=target))
+        self.assertIn("detached", self.cli("work", "--list", cwd=target))
+        self.assertEqual(original, index.read_bytes())
+        (target / MARKER).unlink()
+        self.cli("build", cwd=target, active=self.solver, code=1)
+        self.assertFalse((self.solver / "index.html").exists())
+
+    def test_active_translation(self):
+        self.core()
+        target = self.base / "copy with spaces"
+        self.git(self.lab, "worktree", "add", "--detach", target)
+        here = target / "pro/flow/a"
+        self.cli("build", cwd=here, active=self.flow)
+        self.assertTrue((here / "index.html").is_file())
+        self.assertFalse((self.a / "index.html").exists())
+        self.cli("list", cwd=target, active=self.flow, code=1)
+        self.assertIn(str(target), self.cli("work", "--list", cwd=self.flow))
+
     def test_missing_parent_marker_and_branch(self):
         self.portfolio()
         (self.lab / MARKER).unlink()

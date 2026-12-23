@@ -441,6 +441,8 @@ unlinked projects, repositories, folders and Markdown files.
 It never writes.
 
 **External checkouts.**
+`work --list` lists the selected repository's Git worktrees with
+paths, revisions and branches or detached status.
 Verify a linked checkout's Git common directory and the registration
 backlink.
 Use its files at the original's position in the ancestry.

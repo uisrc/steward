@@ -243,3 +243,26 @@ Mistyping a branch name should leave it intact.
 A self-contained HTML file lets us search, inspect a result and
 preview a review without a server or network connection.
 Stable IDs keep links usable as we sort the rows.
+
+## Add capabilities in response to use
+
+### Collaboration
+
+When a project acquires its own collaborators or release cycle, a
+committed parent declaration lets it publish independently.
+Pinning it as a submodule would require updating the ancestors for
+each release.
+A checkpoint gives us the fixed revisions on the occasions we need them.
+
+A nearby profile can supply a few defaults.
+Scientific priorities are usually clearer in prose that a collaborator
+can interpret.
+Similarly, an agent can make sense of an arbitrary handoff.
+Automated intake recognizes only the documented format, previews the
+proposed copy and preserves the original.
+
+For parallel work, Git already knows which worktrees exist.
+Verifying the registration backlink lets us map a linked checkout to
+its original position in the project tree.
+A clean index alone tells us nothing about who may still be working
+there.

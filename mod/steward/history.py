@@ -176,3 +176,9 @@ def worktrees(root):
         elif record:
             yield record
             record = {}
+
+
+def list_worktrees(root):
+    for row in worktrees(root):
+        branch = row.get("branch", "detached").removeprefix("refs/heads/")
+        print(row["worktree"], row.get("HEAD", "unborn"), branch)

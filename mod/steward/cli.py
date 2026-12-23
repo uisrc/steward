@@ -21,6 +21,7 @@ import sys
 from . import intake, review
 from .core import Scope
 from .files import Error
+from .history import list_worktrees
 
 PREVIEWS = ("status", "show", "list", "review", "html")
 
@@ -53,6 +54,9 @@ def parse(argv):
     scan = commands.add_parser("scan", help="inspect one directory")
     scan.add_argument("path")
     commands.add_parser("status", help="compare working and committed markers")
+    work = commands.add_parser("work", help="inspect Git worktrees")
+    mode = work.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--list", action="store_true")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
     show = commands.add_parser("show", help="print one committed summary")
@@ -92,6 +96,10 @@ def run(args):
     scope = Scope(args)
     if cmd == "status":
         return scope.status()
+    if cmd == "work":
+        if args.list:
+            scope.require_active(scope.paths)
+            return list_worktrees(scope.repo)
     if cmd == "config":
         return scope.describe(args.show_origin)
     rows, profile = review.public(scope.publication(), scope.path)
