@@ -116,3 +116,13 @@ python3 -m venv "$tmp/env"
   "$py" -I -B -m unittest discover -s "$root/test" -p scale.py
 )
 ```
+
+## Test Python activation
+
+The default suite creates both layouts with `venv --without-pip`.
+It compares the project before and after a Bash subshell activates
+the environment.
+With uv available, repeat the same tests using
+`STEWARD_TEST_UV=1 pytest test/test_environments.py`.
+Keep development environments nested or external to the software
+checkout to protect `bin/steward`.

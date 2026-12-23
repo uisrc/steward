@@ -63,6 +63,36 @@ The views and Python environments can be recreated locally.
 For a small investigation, a directory with a marker is already a
 complete project.
 
+### Keep Python activation independent
+
+We may need a particular version of Python to repeat the calculation
+and no Python at all to write the paper.
+We would still like to review both projects with the same command.
+
+The shell uses `PATH` to find Steward.
+Steward uses project markers to decide what to review.
+We can select a project with `steward --root PATH status` or set
+`STEWARD_ROOT` to bound a workspace and provide a fallback when
+working outside a project.
+Neither depends on `VIRTUAL_ENV`.
+Python or uv owns `bin/activate`.
+
+Of the [two layouts](spec.md#python-environments), a nested `.venv/`
+is easier to replace.
+We can also create an environment in an empty directory and run
+`steward init .` there.
+Clearing that environment would then remove the research as well.
+
+There is a subtlety with a shared root.
+Python 3.13 and later and some versions of uv can write a `.gitignore`
+containing `*`, replacing existing rules and hiding new project files
+from Git.
+Before the first commit, check with
+`git check-ignore -v -- .steward.toml AGENTS.md`.
+On Python 3.13 or later,
+`python3 -m venv --without-scm-ignore-files PATH` leaves the rules in
+place so the owner can exclude just the environment files.
+
 ## Build the core first
 
 A request to review `flow` involves four operations.
@@ -538,6 +568,7 @@ Add B for independent histories and profiles.
 Use C at each stage and D for each claimed extension.
 Pair each refusal in E and F with a successful operation on an
 available path.
+Check both environment layouts in G.
 Check the unpacked source archive and a wheel installed outside
 the checkout.
 Use simulated services throughout.

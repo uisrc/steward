@@ -46,6 +46,32 @@ of its record.
 Reproducing a result also requires the inputs, code, methods and
 evidence.
 
+### Python environments
+
+Steward requires Python 3.11 or later, the standard library and Git.
+It must run without pip, uv, installation in the project or an active
+environment.
+Support projects with no environment and both layouts below.
+
+| Layout | Steward marker | Python environment files |
+| --- | --- | --- |
+| Shared root | `.steward.toml` | `pyvenv.cfg`, `bin/activate`, `lib/` |
+| Nested | `.steward.toml` | `.venv/pyvenv.cfg`, `.venv/bin/activate`, `.venv/lib/` |
+
+Python or uv owns the environment, including `bin/activate`.
+Steward never creates, replaces, sources or requires an activation
+script.
+Initialization, discovery and publication leave environment files,
+links and Git ignore rules alone.
+They never install packages, create environments or edit shell startup
+files.
+
+The [membership rules](#membership) skip `.venv/` and stop at unmarked
+directories such as `bin/` and `lib/`.
+Neither `pyvenv.cfg` nor `VIRTUAL_ENV` selects a project.
+With a compatible interpreter, activation must leave the
+[scope](#2-select-the-scope-once) unchanged.
+
 ### Source and installed commands
 
 The software checkout and source archive include an executable
@@ -1098,3 +1124,31 @@ For commands with a preview, try both forms separately.
   Require an effectively ignored checkout or a clean refusal.
   With no competing rule, require success and verify the original
   checkout stays clean.
+
+### G. Virtual environments
+
+Run Steward without site packages, pip or uv.
+Check a marker-only project, then repeat with each
+[environment layout](#python-environments).
+Try both creation orders.
+Take a fresh snapshot after each operation by the environment manager
+so its changes are distinguishable from Steward's.
+
+- Check the draft, commit the marker and a real child, then compare
+  `status`, `list --all`, `review --all` and `build` before and after
+  shell activation.
+  Only the two projects appear.
+  Keep the same IDs, revisions and generated views.
+  Preserve environment files, activation scripts, link targets, ignore
+  rules and the Git index.
+- An active Python environment from another project cannot redirect a
+  command.
+  From an unmarked location, verify the missing-project error, the
+  optional `STEWARD_ROOT` fallback and an explicit `--root` override.
+- Check which new records Git ignores.
+  Correct any broad exclusions in the disposable fixture as the owner
+  before the publication check.
+  Steward must leave those decisions to the owner.
+
+Use `python3 -m venv --without-pip PATH` for the required fixtures.
+When available, exercise uv separately as an alternative creator.
