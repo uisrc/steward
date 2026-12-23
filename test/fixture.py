@@ -75,6 +75,7 @@ class Case(unittest.TestCase):
                         GIT_TERMINAL_PROMPT="0", PYTHONDONTWRITEBYTECODE="1")
         self.launch = [sys.executable, "-B", "-m", "steward"]
         if "STEWARD_TEST_COMMAND" in os.environ:
+            self.env.pop("PYTHONPATH", None)
             self.launch = [os.environ["STEWARD_TEST_COMMAND"]]
         else:
             self.env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1]

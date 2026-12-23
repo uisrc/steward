@@ -99,6 +99,7 @@ point, packaged guides and dashboard.
 python3 -m venv "$tmp/env"
 (
   cd "$tmp"
+  unset PYTHONPATH
   py="$tmp/env/bin/python"
   "$py" -I -m pip install --no-index --no-deps "$wheel"
   "$py" -I -m pip check
