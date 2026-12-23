@@ -93,6 +93,44 @@ On Python 3.13 or later,
 `python3 -m venv --without-scm-ignore-files PATH` leaves the rules in
 place so the owner can exclude just the environment files.
 
+### Choose the command
+
+Suppose we develop Steward itself in `pro/steward/`.
+We may have two commands called `bin/steward`.
+Giving the path tells us which copy we are running.
+
+| From the workspace root | Owner | Code used |
+| --- | --- | --- |
+| `./pro/steward/bin/steward` | Software repository | Live checkout |
+| `./bin/steward` | Shared-root environment | Installed wheel or editable source |
+| `./.venv/bin/steward` | Nested environment | Installed wheel or editable source |
+
+For example, `./pro/steward/bin/steward status` runs the code we are
+editing and inspects the workspace where we typed the command.
+Adding `--root pro/steward` before `status` selects the software
+project itself.
+
+For a nested environment, start with `python3 -m venv .venv` or
+`uv venv .venv`.
+Here `WHEEL` is the path to a reviewed wheel.
+For a shared root, substitute `./bin/python` for `.venv/bin/python`.
+
+| Installation | pip | uv |
+| --- | --- | --- |
+| Fixed copy | `.venv/bin/python -m pip install "$WHEEL"` | `uv pip install --python .venv/bin/python "$WHEEL"` |
+| Follow local edits | `.venv/bin/python -m pip install -e ./pro/steward` | `uv pip install --python .venv/bin/python -e ./pro/steward` |
+
+Only the editable installation needs continued access to the checkout.
+Run either installed script directly, since Python's `-S` disables the
+site packages it needs.
+Declaring `[children.steward]` is a separate choice to include Steward
+in the research record.
+
+The software repository already tracks `bin/steward`.
+An installer writing there would overwrite the source launcher.
+Keep the environment inside a subdirectory or outside that repository.
+The root of the parent workspace is one such location.
+
 ## Build the core first
 
 A request to review `flow` involves four operations.
@@ -568,8 +606,8 @@ Add B for independent histories and profiles.
 Use C at each stage and D for each claimed extension.
 Pair each refusal in E and F with a successful operation on an
 available path.
-Check both environment layouts in G.
-Check the unpacked source archive and a wheel installed outside
+Check both environment layouts in G and all entry points in H,
+including the unpacked source archive and a wheel installed outside
 the checkout.
 Use simulated services throughout.
 

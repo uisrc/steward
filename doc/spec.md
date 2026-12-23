@@ -83,6 +83,24 @@ Support direct execution and `python3 -I -S bin/steward`.
 Use a nested or external environment in this repository to protect the
 launcher.
 
+In a research workspace the environment owns its generated
+`bin/steward`.
+Keep it out of version control.
+The wheel includes the package resources and declares
+`steward = "steward.cli:main"` in `[project.scripts]`.
+A wheel needs no source checkout.
+An editable installation follows a specified checkout such as
+`pro/steward/`.
+Both support the generated command and `python -m steward` with the
+environment's Python.
+All forms share behavior, resources and exit codes.
+
+Using the software requires no child declaration.
+If the workspace also declares the software project, ordinary
+missing-member rules apply.
+Discovery, initialization and publication never install or update the
+command.
+
 ### Marker schema
 
 Only `id` is required.
@@ -1152,3 +1170,24 @@ so its changes are distinguishable from Steward's.
 
 Use `python3 -m venv --without-pip PATH` for the required fixtures.
 When available, exercise uv separately as an alternative creator.
+
+### H. Source and installed commands
+
+- Run the source launcher from another project, directly and with
+  isolated Python.
+  Include paths with spaces and a symlink to the launcher.
+  Compare guides, project selection and error codes.
+- For each environment layout install a local wheel with no software
+  checkout.
+  Run the generated command, check module parity and build a dashboard
+  from committed research.
+  A missing declared software child must warn without preventing
+  publication of the other records.
+- Add the software checkout in its own repository.
+  Show that its launcher sees a local guide edit while the wheel keeps
+  the original.
+  Install editable, edit again and require the installed command to
+  pick it up.
+  Check launcher bytes, permissions, activation files, ignore rules
+  and the parent Git index.
+  Run with pip and repeat with uv when available.

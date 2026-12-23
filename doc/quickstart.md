@@ -16,6 +16,9 @@ steward guide
 
 This uses the source in this checkout for the rest of the shell
 session. You need Python 3.11 or later and Git.
+For an editable installation, run `python3 -m pip install -e .` from
+the checkout with a nested or external virtual environment active.
+[Choosing the command](design.md#choose-the-command) also covers uv.
 
 ## Record the question
 

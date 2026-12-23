@@ -126,3 +126,28 @@ With uv available, repeat the same tests using
 `STEWARD_TEST_UV=1 pytest test/test_environments.py`.
 Keep development environments nested or external to the software
 checkout to protect `bin/steward`.
+
+## Check wheel and editable installations
+
+The build test fails if setuptools warns that `steward.data` is missing
+from the package list.
+It also compares both guides and the dashboard in the wheel with the
+source files.
+
+From the checkout used for the build, pass the absolute wheel path
+from the distribution check.
+Use a build interpreter with setuptools and setuptools-scm available.
+The disposable environments use system site packages for offline
+editable builds.
+
+```sh
+export STEWARD_TEST_WHEEL="$wheel"
+pytest test/installation.py
+STEWARD_TEST_UV=1 pytest test/installation.py
+```
+
+Run the last command when uv is available.
+These checks install into a temporary research workspace and its
+nested environment.
+They verify the imported path, a live editable change and the
+integrity of the launcher, activation script and parent Git index.
