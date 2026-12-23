@@ -28,3 +28,7 @@ A colleague can follow the references to the run IDs, scripts and
 figures, all in the formats we normally use.
 Git lets us go back to the account we had when we wrote the first
 paper.
+
+The [specification](spec.md) defines the behavior of Steward.
+Here we discuss the choices behind it and how to build it, starting
+with a single project.
