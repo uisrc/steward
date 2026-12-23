@@ -26,6 +26,8 @@ class Intake(Case):
         self.assertIn('children_path = "source"',
                       (self.lab / "Main" / MARKER).read_text())
         self.cli("--root", "Main", "scan", ".", code=2)
+        self.cli("--branch", "trial", "init", "Bad", code=2)
+        self.assertFalse((self.lab / "Bad").exists())
         for flag in ("idea", "attempt", "paper", "workspace",
                      "program", "software"):
             self.cli("init", flag, "--" + flag)

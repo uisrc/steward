@@ -142,6 +142,46 @@ For this we read the marker and layout directly from the selected Git
 commit.
 Switching branches, staging a correction or removing a marker locally
 should leave the published result reproducible.
+The following procedure illustrates this second read.
+
+```text
+read(scope, normal_branch, preview)
+    repo = repository_containing(scope)
+    revision = pin(repo, preview or normal_branch)
+    tree = marker_index(repo, revision)
+    require a marker at scope
+    visit(scope, no_parent, tree, normal_branch)
+
+visit(path, parent, tree, normal_branch)
+    marker = parse(tree[path])
+    reject duplicate ID and conflicting membership
+    emit record(path, marker, parent, tree.revision)
+    base = child_container(path, marker)
+    for name in sorted(tracked_children(base, tree) union declarations(marker))
+        child = base / name
+        if child has a marker in tree
+            visit(child, marker.id, tree, normal_branch)
+        else if name is declared
+            if checkout is absent
+                report absence and continue
+            branch = declared_branch(name) or normal_branch
+            child_tree = marker_index(child, pin(child, branch))
+            require a marker at child
+            visit(child, marker.id, child_tree, branch)
+```
+
+The shared repository needs only the first branch of the loop.
+The second handles independent histories.
+Even when starting inside a child, we first resolve its ancestry from
+the workspace inward.
+
+A branch name and a commit ID play different roles.
+Suppose the lab publishes on `main` and we preview `trial`.
+The preview uses the lab's membership on `trial`.
+A profile inheriting the normal branch still uses `main`, while a
+solver declared on `paper` passes `paper` on to its children.
+The same rule works for a detached HEAD without switching any checkout.
+
 For efficiency, pin each repository once per invocation.
 Stream `git ls-tree -rz <commit>`, grouping marker paths by parent and
 retaining the information needed to check links, containers and

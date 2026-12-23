@@ -129,3 +129,14 @@ class Enrollment:
                 path = up
             result.append(path)
         return result
+
+
+def independent(path, branch, history):
+    """Read only ordinary repositories in declared independent slots."""
+    dot = path / ".git"
+    if not directory(path) or not directory(dot):
+        raise Unavailable(f"{path}: restore checkout and {MARKER} on {branch}")
+    tree = history.tree(path, branch)
+    if not tree.read(path):
+        raise Unavailable(f"{path}: commit {MARKER} on {branch}")
+    return tree

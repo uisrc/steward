@@ -16,12 +16,15 @@
 """Select an investigation once, then walk local and recorded membership."""
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from .ancestry import Enrollment, own_branch, settings_file, working_paths
+from .ancestry import (Enrollment, independent, own_branch, settings_file,
+                       working_paths)
 from .files import Error, absolute, directory, info, regular
-from .history import History, Tree, original, repository
+from .history import (History, Tree, Unavailable, has_history, original,
+                      repository)
 from .marker import DEFAULTS, MARKER, config, marker, name
 
 
@@ -143,12 +146,48 @@ class Records:
                 continue
             self.discover(child, record.id)
 
+    def visit(self, path, tree, branch, history, parent=None):
+        data = tree.read(path)
+        if data is None:
+            raise Unavailable(f"{path}: commit {MARKER} on {branch} "
+                              f"({tree.revision})")
+        record = Record(path, data, parent, tree, branch)
+        self.insert(record)
+        base = path / data["children_path"]
+        tree.container(base)
+        declarations = data.get("children", {})
+        for slot in sorted(tree.names[base] | declarations.keys()):
+            if slot.startswith("."):
+                continue
+            if not name(slot):
+                raise Error(f"{base / slot}: rename invalid child")
+            child = base / slot
+            directory(child)
+            regular(child / MARKER)
+            if slot not in declarations:
+                self.visit(child, tree, branch, history, record.id)
+                continue
+            if slot in tree.names[base] or child in tree.modes:
+                raise Error(f"{child}: resolve shared and declared membership")
+            if info(child) is None:
+                self.absent.add(child)
+                root = next(iter(self.rows))
+                print(f"Warning: absent {child.relative_to(root)}, restore "
+                      "the declared checkout", file=sys.stderr)
+                continue
+            selected = declarations[slot].get("branch", branch)
+            other = independent(child, selected, history)
+            self.visit(child, other, selected, history, record.id)
+
+
 #==============================================================================
 class Scope:
     """Keep working preferences separate from committed enrollment."""
 
     def __init__(self, args):
         self.path, self.active = locate(args.root)
+        self.head = args.head
+        self.preview = args.branch
         self.history = History()
         self.repo = repository(self.path)
         self.original = original(self.repo)
@@ -170,11 +209,45 @@ class Scope:
                 self.origin = self.enrollment.origin
             else:
                 self.branch, self.origin = own_branch(self.paths[-1])
+            self.source = "HEAD" if self.head else self.preview or self.branch
 
     def require_active(self, paths):
         if self.active and self.active not in paths:
             raise Error(f"{self.path}: outside STEWARD_ROOT {self.active}, "
                         "select a project explicitly with --root")
+
+    def local_records(self):
+        records = Records()
+        records.discover(self.path)
+        return records
+
+    def selected_tree(self, *, drafts=False):
+        self.resolve()
+        root = self.repo
+        required = root and root in self.enrollment.parents
+        preview = self.head or self.preview is not None
+        if not root or (not preview and not has_history(root)):
+            if drafts and not preview and not required:
+                self.require_active(self.paths)
+                return None
+            raise Unavailable(f"{root or self.path}: no commit for "
+                              f"{self.source}, initialize Git and commit")
+        tree = self.history.tree(root, self.source, head=self.head)
+        if required and not tree.read(root):
+            raise Unavailable(f"{root}: commit {MARKER} on {self.source}")
+        paths = self.enrollment.paths(self.path, tree)
+        if not tree.read(self.path) and drafts and not preview:
+            self.require_active(self.paths)
+            return None
+        self.require_active(paths)
+        return tree
+
+    def publication(self, *, drafts=False):
+        result = Records()
+        tree = self.selected_tree(drafts=drafts)
+        if tree:
+            result.visit(self.path, tree, self.branch, self.history)
+        return result
 
     def describe(self, origin):
         self.resolve()
@@ -191,3 +264,32 @@ class Scope:
             *((k, v, self.origins[k]) for k, v in self.settings.items()),
         ]:
             print(f"{key} = {value}" + (f" ({source})" if origin else ""))
+
+    def status(self):
+        print(f"Scope: {self.path}")
+        working = self.local_records()
+        try:
+            published = self.publication(drafts=True)
+            print(f"Source: {self.source}")
+        except (Error, OSError):
+            for path, row in working.rows.items():
+                print(path.relative_to(self.path), row.id, "unverified")
+            raise
+
+        paths = working.rows.keys() | published.rows.keys() | published.absent
+        for path in sorted(paths, key=lambda p: p.parts):
+            here = path.relative_to(self.path)
+            old = published.rows.get(path)
+            new = working.rows.get(path)
+            match = new and old and old.id == new.id
+            if path in published.absent:
+                print(here, "absent checkout")
+            if old:
+                label = "missing locally"
+                if match:
+                    raw = (path / MARKER).read_bytes()
+                    changed = old.tree.raw[path] != raw
+                    label = "local changes" if changed else ""
+                print(here, old.id, old.tree.revision, label)
+            if new and not match:
+                print(here, new.id, "draft")

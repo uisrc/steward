@@ -111,3 +111,31 @@ class Discovery(Case):
         self.assertIn(str(self.profile / MARKER), output)
         self.assertIn("review_limit = 2", output)
         self.cli("--root", self.lab, "scan", ".", code=2)
+
+    def test_publication(self):
+        self.use_package()
+        from steward.core import Records
+        from steward.history import History
+
+        self.portfolio()
+        history = History()
+        tree = history.tree(self.lab, "main")
+        write(self.flow / MARKER, 'id="edited"')
+        records = Records()
+        records.visit(self.lab, tree, "main", history)
+        rows = records.rows
+        self.assertEqual(rows[self.flow].tree.revision, self.r)
+        self.assertEqual(rows[self.solver].tree.revision, self.s)
+        self.assertEqual(rows[self.profile].tree.revision, self.p)
+        self.assertEqual(rows[self.flow].id, "flow")
+
+    def test_status(self):
+        self.cli("init", self.lab, cwd=self.base)
+        self.assertIn("lab draft", self.cli("status"))
+        self.repo(self.lab)
+        first = self.commit(self.lab)
+        write(self.lab / MARKER, 'id="lab"')
+        result = self.cli("status")
+        self.assertIn(first + " local changes", result)
+        self.assertIn("unverified", self.cli("--branch", "none", "status",
+                                             code=1))

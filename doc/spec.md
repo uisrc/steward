@@ -202,17 +202,29 @@ the child or via `--root`.
 `config --show-origin` identifies the winning branch source.
 A parent with no committed marker has no published children.
 
+Pin each selected ref once per read.
+The mutually exclusive read-only previews `--head` and `--branch NAME`
+substitute the checkout HEAD (possibly detached) or a named local
+branch tip for the selected repository's revision.
+Read its membership at that commit.
+An independent child still uses its declared branch or inherits the
+parent's **normal branch name**.
+Staged changes, working edits, remote lookups and implicit branch
+fallbacks never supply scientific content.
+
 ## 3. Core command contract
 
 `steward` and `python -m steward` accept the same arguments and
 provide the same help and behavior.
 Global options precede the command.
 `--root PATH` selects the scope for scoped commands.
+Only `status` accepts preview selectors.
 Reject unused or conflicting options before any change.
 
 | Command after `steward` | Input and result | Permitted writes |
 | --- | --- | --- |
 | `init [PATH] [--id ID] [--children-path NAME]` | Default path is the current directory. Report the new marker. | Missing directories and one new marker |
+| `status` | Compare local discovery and the selected committed tree. Include the selected path and revision source. | None |
 | `config [--show-origin]` | Show roles, layout and effective settings. With the flag, identify each source. | None |
 
 For `init`, lowercase the basename, replace runs outside ASCII letters
@@ -229,6 +241,41 @@ Allow at most one preset.
 An explicit `--children-path` wins.
 There is no stored project type.
 By itself, `--attempt` creates only the marker.
+
+### Local state and failures
+
+`status` compares the union of local paths, committed paths and
+declared checkout slots, including unpublished and hidden projects.
+Report the relative path, ID when known and revision when committed.
+A local project matches a revision only when **both path and ID agree**.
+
+| Observation | Required result |
+| --- | --- |
+| Local marker only | Draft |
+| Committed marker only | Published ID and revision, missing locally |
+| Different IDs at one path | Old published ID and separate draft ID |
+| Same ID and path with an edited marker | Show the committed revision and identify local changes |
+| Declared checkout missing | Absent by declared path. Do not invent its ID. |
+| No repository, no first commit or a new scope whose marker is absent from an existing commit | Ordinary `status` exits 0 and reports drafts. Committed views and `build` exit 1 with a diagnostic about the missing commit or marker. |
+| Missing selected branch in a repository with history, unavailable explicit preview or broken present independent child | `status` and committed views exit 1. Identify the repository and ref. Mark affected local entries unverified, never draft by inference. Preserve prior views. |
+
+A declared checkout that exists but lacks its promised committed
+marker counts as broken.
+A new unregistered `flow/c` opened directly in the lab repository is
+a draft.
+It becomes eligible for publication when its marker is committed on
+the selected branch.
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Success, including an empty selection |
+| `1` | Invalid data, unavailable source, unsafe or occupied destination (including an existing `AGENTS.md`) or I/O failure |
+| `2` | Usage error or unknown requested ID |
+
+Warnings and errors go to stderr with the relevant path, field or ref
+and a remedy.
+Steward never stages, commits, merges, resets an existing checkout or
+pushes.
 
 ## 4. Optional capabilities
 

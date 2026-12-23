@@ -22,6 +22,8 @@ from . import intake
 from .core import Scope
 from .files import Error
 
+PREVIEWS = ("status",)
+
 
 class Parser(argparse.ArgumentParser):
     def __init__(self, **options):
@@ -32,6 +34,9 @@ def parse(argv):
     parser = Parser(prog="steward",
                     description="Review local projects and committed results.")
     parser.add_argument("--root", metavar="PATH")
+    previews = parser.add_mutually_exclusive_group()
+    previews.add_argument("--head", action="store_true")
+    previews.add_argument("--branch", metavar="NAME")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="create one project marker")
     init.add_argument("path", nargs="?", default=".")
@@ -45,12 +50,17 @@ def parse(argv):
                            default=".", const=layout)
     scan = commands.add_parser("scan", help="inspect one directory")
     scan.add_argument("path")
+    commands.add_parser("status", help="compare working and committed markers")
     cfg = commands.add_parser("config", help="inspect settings and layout")
     cfg.add_argument("--show-origin", action="store_true")
     args = parser.parse_args(argv)
     literal = ("init", "scan")
     if args.root is not None and args.command in literal:
         parser.error(f"--root is not used by {args.command}")
+    if args.command not in PREVIEWS and (args.head or args.branch is not None):
+        parser.error("this command does not support revision previews")
+    if args.branch == "":
+        parser.error("supply a branch name")
     return args
 
 
@@ -61,6 +71,8 @@ def run(args):
     if cmd == "scan":
         return intake.scan(args.path)
     scope = Scope(args)
+    if cmd == "status":
+        return scope.status()
     if cmd == "config":
         return scope.describe(args.show_origin)
 
