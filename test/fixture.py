@@ -108,6 +108,25 @@ class Case(unittest.TestCase):
             write(self.flow / child / MARKER, f'id = "{child}"\n')
         self.r = self.commit(self.lab)
 
+    def portfolio(self):
+        self.core()
+        write(self.lab / MARKER, LAB + '''
+[children.solver]
+branch = "paper"
+[children.profile]
+''')
+        write(self.lab / ".gitignore", "/pro/solver/\n/pro/profile/\n")
+        self.r = self.commit(self.lab)
+        self.repo(self.solver, "paper")
+        write(self.solver / MARKER, 'id="solver"\nstatus="active"\n')
+        self.s = self.commit(self.solver)
+        self.repo(self.profile)
+        write(self.profile / MARKER, '''id="ck"
+initials="CK"
+[defaults]
+review_limit=2
+''')
+        self.p = self.commit(self.profile)
 
     def use_package(self):
         if "STEWARD_TEST_COMMAND" not in os.environ:

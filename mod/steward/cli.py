@@ -19,6 +19,7 @@ import argparse
 import sys
 
 from . import intake
+from .core import Scope
 from .files import Error
 
 
@@ -30,6 +31,7 @@ class Parser(argparse.ArgumentParser):
 def parse(argv):
     parser = Parser(prog="steward",
                     description="Review local projects and committed results.")
+    parser.add_argument("--root", metavar="PATH")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="create one project marker")
     init.add_argument("path", nargs="?", default=".")
@@ -43,7 +45,12 @@ def parse(argv):
                            default=".", const=layout)
     scan = commands.add_parser("scan", help="inspect one directory")
     scan.add_argument("path")
+    cfg = commands.add_parser("config", help="inspect settings and layout")
+    cfg.add_argument("--show-origin", action="store_true")
     args = parser.parse_args(argv)
+    literal = ("init", "scan")
+    if args.root is not None and args.command in literal:
+        parser.error(f"--root is not used by {args.command}")
     return args
 
 
@@ -53,6 +60,9 @@ def run(args):
         return intake.init(args)
     if cmd == "scan":
         return intake.scan(args.path)
+    scope = Scope(args)
+    if cmd == "config":
+        return scope.describe(args.show_origin)
 
 
 def main(argv=None):

@@ -19,9 +19,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from .ancestry import settings_file
+from .ancestry import Enrollment, own_branch, settings_file, working_paths
 from .files import Error, absolute, directory, info, regular
-from .history import Tree
+from .history import History, Tree, original, repository
 from .marker import DEFAULTS, MARKER, config, marker, name
 
 
@@ -142,3 +142,52 @@ class Records:
             if (child / ".git").is_file():
                 continue
             self.discover(child, record.id)
+
+#==============================================================================
+class Scope:
+    """Keep working preferences separate from committed enrollment."""
+
+    def __init__(self, args):
+        self.path, self.active = locate(args.root)
+        self.history = History()
+        self.repo = repository(self.path)
+        self.original = original(self.repo)
+        if self.active and self.original and self.original != self.repo:
+            if self.active.is_relative_to(self.original):
+                relative = self.active.relative_to(self.original)
+                self.active = self.repo / relative
+                if not regular(self.active / MARKER):
+                    raise Error(f"{self.active}: restore the worktree marker")
+        self.paths = working_paths(self.path, local, self.active)
+        self.roles, self.settings, self.origins = preferences(self.paths)
+        self.enrollment = None
+
+    def resolve(self):
+        if self.enrollment is None:
+            if self.repo:
+                self.enrollment = Enrollment(self.history, self.repo)
+                self.branch = self.enrollment.branch
+                self.origin = self.enrollment.origin
+            else:
+                self.branch, self.origin = own_branch(self.paths[-1])
+
+    def require_active(self, paths):
+        if self.active and self.active not in paths:
+            raise Error(f"{self.path}: outside STEWARD_ROOT {self.active}, "
+                        "select a project explicitly with --root")
+
+    def describe(self, origin):
+        self.resolve()
+        self.require_active(self.paths)
+        print("Scope:", self.path)
+        print("Workspace:", self.paths[-1])
+        print("Repository:", self.repo or "none")
+        for role in ("profile", "steward"):
+            print(f"{role}: {self.roles.get(role, 'none')}")
+        layout = local(self.path)["children_path"]
+        for key, value, source in [
+            ("children_path", layout, self.path / MARKER),
+            ("branch", self.branch, self.origin),
+            *((k, v, self.origins[k]) for k, v in self.settings.items()),
+        ]:
+            print(f"{key} = {value}" + (f" ({source})" if origin else ""))

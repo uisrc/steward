@@ -206,10 +206,14 @@ A parent with no committed marker has no published children.
 
 `steward` and `python -m steward` accept the same arguments and
 provide the same help and behavior.
+Global options precede the command.
+`--root PATH` selects the scope for scoped commands.
+Reject unused or conflicting options before any change.
 
 | Command after `steward` | Input and result | Permitted writes |
 | --- | --- | --- |
 | `init [PATH] [--id ID] [--children-path NAME]` | Default path is the current directory. Report the new marker. | Missing directories and one new marker |
+| `config [--show-origin]` | Show roles, layout and effective settings. With the flag, identify each source. | None |
 
 For `init`, lowercase the basename, replace runs outside ASCII letters
 and digits with one hyphen and trim outer hyphens.

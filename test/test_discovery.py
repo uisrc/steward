@@ -88,3 +88,26 @@ class Discovery(Case):
         target = self.base / "second"
         self.git(self.lab, "worktree", "add", "--detach", target)
         self.assertEqual(original(target), self.lab)
+
+    def test_enrollment(self):
+        self.use_package()
+        from steward.ancestry import Enrollment
+        from steward.history import History
+
+        self.portfolio()
+        history = History()
+        enrolled = Enrollment(history, self.solver)
+        self.assertEqual(enrolled.branch, "paper")
+        tree = history.tree(self.solver, enrolled.branch)
+        self.assertEqual(enrolled.paths(self.solver, tree),
+                         [self.solver, self.lab])
+        write(self.lab / MARKER, 'id="lab"')
+        self.assertEqual(Enrollment(History(), self.solver).branch, "paper")
+
+    def test_config_origin(self):
+        self.portfolio()
+        output = self.cli("config", "--show-origin", cwd=self.solver)
+        self.assertIn("branch = paper", output)
+        self.assertIn(str(self.profile / MARKER), output)
+        self.assertIn("review_limit = 2", output)
+        self.cli("--root", self.lab, "scan", ".", code=2)
